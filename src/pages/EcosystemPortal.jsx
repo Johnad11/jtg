@@ -20,7 +20,8 @@ import {
   Check,
   AtSign,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import logo from '../assets/logo.png';
@@ -120,10 +121,11 @@ const EcosystemPortal = () => {
       category: "RISK FORTRESS & CALCULATOR",
       description: "Precisely calculate lot sizes, enforce risk-per-trade rules, and eliminate emotional bias with institutional-grade journaling tools.",
       icon: <Calculator className="text-emerald" size={28} />,
-      badge: "FREE UTILITY",
+      badge: "LIVE UTILITY",
       badgeColor: "bg-emerald/10 text-emerald border-emerald/20",
       externalUrl: "https://jtgjournal.johnadtradersgroup.name.ng/",
       cta: "Launch Journal",
+      isLive: true,
       features: ["Live Risk-to-Reward Ratio", "Lot Size Calculator", "Account Drawdown Protection"]
     },
     {
@@ -132,10 +134,11 @@ const EcosystemPortal = () => {
       category: "FINANCE & TRADING STOREFRONT",
       description: "Where we sell finance-grade themes and wallpapers: FX candlestick art, crypto, stocks, shares, degen & DeFi aesthetics for multi-monitor, mobile, and tablet setups.",
       icon: <Palette className="text-emerald" size={28} />,
-      badge: "STOREFRONT",
+      badge: "LIVE STOREFRONT",
       badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
       externalUrl: "https://themes.johnadtradersgroup.name.ng/",
       cta: "Launch Themes Store",
+      isLive: true,
       features: ["FX & Crypto OLED Wallpapers", "Degen & DeFi Terminal Themes", "Stock Market Multi-Monitor Setups"]
     },
     {
@@ -143,11 +146,12 @@ const EcosystemPortal = () => {
       title: "Education",
       category: "ACADEMY & PSYCHOLOGY",
       description: "Data over guesswork. Access high-level market structure analysis, psychological frameworks, and strategic blueprints tailored for modern prop traders.",
-      icon: <GraduationCap className="text-emerald" size={28} />,
-      badge: "ACADEMY",
-      badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-      externalUrl: "https://education.johnadtradersgroup.name.ng/",
-      cta: "Launch Education Academy",
+      icon: <GraduationCap className="text-amber-400" size={28} />,
+      badge: "COMING SOON",
+      badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/25",
+      externalUrl: "#",
+      cta: "Coming Soon",
+      isLive: false,
       features: ["Institutional Order Flow", "Trader Psychology Protocols", "Prop Firm Rule Blueprints"]
     },
     {
@@ -155,11 +159,12 @@ const EcosystemPortal = () => {
       title: "Advisory",
       category: "INSTITUTIONAL RISK SUITE",
       description: "Institutional-grade risk oversight, bespoke strategy consulting, and portfolio advisory to protect capital and scale across funded prop firms.",
-      icon: <Shield className="text-emerald" size={28} />,
-      badge: "INSTITUTIONAL",
-      badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-      externalUrl: "https://prop.johnadtradersgroup.name.ng/",
-      cta: "Access Advisory Suite",
+      icon: <Shield className="text-amber-400" size={28} />,
+      badge: "COMING SOON",
+      badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/25",
+      externalUrl: "#",
+      cta: "Coming Soon",
+      isLive: false,
       features: ["Prop Firm Challenge Auditing", "Risk Algorithm Diagnostics", "Private Strategy Consultations"]
     }
   ];
@@ -358,7 +363,7 @@ const EcosystemPortal = () => {
                 Welcome <span className="text-emerald">{cleanUsername}</span>
               </h1>
               <p className="text-gray-400 text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
-                Your authenticated access portal to all 4 pillars of the Johnad Traders Group ecosystem. Select any arm below to launch its live terminal.
+                Your authenticated access portal to the Johnad Traders Group ecosystem. Access our live official branches or preview upcoming arms in active development.
               </p>
             </div>
 
@@ -401,7 +406,7 @@ const EcosystemPortal = () => {
             </p>
           </div>
           <span className="text-xs text-gray-500 font-mono hidden sm:inline-block">
-            4 OF 4 SYSTEMS ONLINE
+            2 OF 4 ARMS LIVE • 2 COMING SOON
           </span>
         </div>
 
@@ -415,15 +420,24 @@ const EcosystemPortal = () => {
             <motion.div
               key={arm.id}
               variants={cardVariants}
-              whileHover={{ y: -6, transition: { duration: 0.2 } }}
-              className="group relative bg-navy-900/70 border border-white/10 hover:border-emerald/40 rounded-3xl p-8 backdrop-blur-xl transition-colors shadow-[0_15px_35px_rgba(0,0,0,0.4)] flex flex-col justify-between"
+              whileHover={arm.isLive ? { y: -6, transition: { duration: 0.2 } } : { y: -2, transition: { duration: 0.2 } }}
+              className={`group relative bg-navy-900/70 border rounded-3xl p-8 backdrop-blur-xl transition-all shadow-[0_15px_35px_rgba(0,0,0,0.4)] flex flex-col justify-between ${
+                arm.isLive
+                  ? 'border-white/10 hover:border-emerald/40'
+                  : 'border-white/10 hover:border-amber-500/30'
+              }`}
             >
               <div>
                 <div className="flex items-start justify-between mb-6">
-                  <div className="p-3.5 bg-navy-950 rounded-2xl border border-white/5 group-hover:border-emerald/30 group-hover:shadow-[0_0_20px_rgba(27,166,87,0.25)] transition-all">
+                  <div className={`p-3.5 bg-navy-950 rounded-2xl border transition-all ${
+                    arm.isLive
+                      ? 'border-white/5 group-hover:border-emerald/30 group-hover:shadow-[0_0_20px_rgba(27,166,87,0.25)]'
+                      : 'border-white/5 group-hover:border-amber-500/30 group-hover:shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+                  }`}>
                     {arm.icon}
                   </div>
-                  <span className={`text-[11px] font-bold px-3 py-1 rounded-full border ${arm.badgeColor}`}>
+                  <span className={`text-[11px] font-bold px-3 py-1 rounded-full border ${arm.badgeColor} flex items-center gap-1.5`}>
+                    {!arm.isLive && <Clock size={12} />}
                     {arm.badge}
                   </span>
                 </div>
@@ -431,9 +445,17 @@ const EcosystemPortal = () => {
                 <p className="text-[11px] font-mono uppercase tracking-wider text-gray-500 mb-1">
                   {arm.category}
                 </p>
-                <h3 className="text-2xl font-black text-white mb-3 group-hover:text-emerald transition-colors flex items-center gap-2">
+                <h3 className={`text-2xl font-black text-white mb-3 transition-colors flex items-center gap-2 ${
+                  arm.isLive ? 'group-hover:text-emerald' : ''
+                }`}>
                   <span>{arm.title}</span>
-                  <ArrowUpRight size={18} className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald" />
+                  {arm.isLive ? (
+                    <ArrowUpRight size={18} className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald" />
+                  ) : (
+                    <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase">
+                      In Pipeline
+                    </span>
+                  )}
                 </h3>
                 <p className="text-gray-400 text-sm leading-relaxed mb-6">
                   {arm.description}
@@ -443,7 +465,7 @@ const EcosystemPortal = () => {
                 <div className="space-y-2 mb-8">
                   {arm.features.map((feat, idx) => (
                     <div key={idx} className="flex items-center gap-2 text-xs text-gray-300">
-                      <CheckCircle2 size={13} className="text-emerald shrink-0" />
+                      <CheckCircle2 size={13} className={arm.isLive ? "text-emerald shrink-0" : "text-amber-400/80 shrink-0"} />
                       <span>{feat}</span>
                     </div>
                   ))}
@@ -451,15 +473,23 @@ const EcosystemPortal = () => {
               </div>
 
               <div className="pt-4 border-t border-white/5">
-                <a
-                  href={arm.externalUrl}
-                  target={arm.externalUrl.startsWith('http') ? "_blank" : "_self"}
-                  rel="noopener noreferrer"
-                  className="w-full py-3.5 px-4 bg-emerald hover:bg-emerald/90 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(27,166,87,0.2)] cursor-pointer"
-                >
-                  <span>{arm.cta}</span>
-                  <ExternalLink size={15} />
-                </a>
+                {arm.isLive ? (
+                  <a
+                    href={arm.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 px-4 bg-emerald hover:bg-emerald/90 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(27,166,87,0.2)] cursor-pointer"
+                  >
+                    <span>{arm.cta}</span>
+                    <ExternalLink size={15} />
+                  </a>
+                ) : (
+                  <div className="w-full py-3.5 px-4 bg-white/5 border border-white/10 text-gray-400 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 cursor-not-allowed select-none">
+                    <Clock size={15} className="text-amber-400" />
+                    <span className="text-gray-300 font-bold">Coming Soon</span>
+                    <span className="text-[11px] text-amber-400/80 font-mono">(Launch Pending)</span>
+                  </div>
+                )}
               </div>
             </motion.div>
           ))}
