@@ -31,19 +31,19 @@ const SupportWidget = () => {
   const contactMethods = [
     {
       name: "Discord Community",
-      label: "Live Trading Floor & Active Support",
+      label: "Chat with other traders and get help",
       icon: <Gamepad2 size={22} className="text-emerald" />,
       link: "https://discord.gg/Zd6nzv9AJy",
-      badge: "LIVE COMMUNITY",
+      badge: "DISCORD",
       badgeColor: "bg-emerald/10 text-emerald border-emerald/20",
       cta: "Join Discord"
     },
     {
-      name: "Email Support Desk",
+      name: "Email Support",
       label: "nwabuezejohnad11@gmail.com",
       icon: <Mail size={22} className="text-emerald" />,
       link: "mailto:nwabuezejohnad11@gmail.com?subject=JTG%20Support%20Inquiry",
-      badge: "DIRECT EMAIL",
+      badge: "EMAIL",
       badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/20",
       cta: "Send Email"
     }
@@ -52,6 +52,11 @@ const SupportWidget = () => {
   const handleQuickSubmit = (e) => {
     e.preventDefault();
     if (!formData.message.trim()) return;
+    const subject = encodeURIComponent(`JTG Support Message from ${formData.name || formData.email || 'Visitor'}`);
+    const body = encodeURIComponent(
+      `Name: ${formData.name || 'Not provided'}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`
+    );
+    window.location.href = `mailto:nwabuezejohnad11@gmail.com?subject=${subject}&body=${body}`;
     setMessageSent(true);
     setTimeout(() => {
       setMessageSent(false);
@@ -122,13 +127,13 @@ const SupportWidget = () => {
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald/10 border border-emerald/20 text-emerald text-[11px] font-bold uppercase tracking-wider mb-2">
                     <ShieldCheck size={13} />
-                    <span>JTG Help & Inquiries</span>
+                    <span>Help & Support</span>
                   </div>
                   <h3 className="text-2xl font-black uppercase text-white tracking-tight">
-                    Contact Support
+                    Contact Us
                   </h3>
                   <p className="text-xs text-gray-400 mt-1">
-                    Reach our official team via Discord or Direct Email.
+                    Reach our team on Discord or send us an email.
                   </p>
                 </div>
 
@@ -184,7 +189,7 @@ const SupportWidget = () => {
               <div className="pt-5 border-t border-white/5">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-300 mb-3 flex items-center gap-2">
                   <Sparkles size={14} className="text-emerald" />
-                  <span>Send Direct Note</span>
+                  <span>Send a Message</span>
                 </h4>
 
                 {messageSent ? (
@@ -194,7 +199,7 @@ const SupportWidget = () => {
                     className="p-4 rounded-xl bg-emerald/10 border border-emerald/30 text-emerald text-xs flex items-center gap-3 font-semibold"
                   >
                     <CheckCircle2 size={18} className="shrink-0" />
-                    <span>Your note has been received! Our support team will follow up via email.</span>
+                    <span>Opening your email app so you can send your message.</span>
                   </motion.div>
                 ) : (
                   <form onSubmit={handleQuickSubmit} className="space-y-3">
@@ -218,7 +223,7 @@ const SupportWidget = () => {
                     <textarea
                       required
                       rows={2}
-                      placeholder="How can we assist you?"
+                      placeholder="How can we help?"
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       className="w-full px-3.5 py-2.5 bg-navy-950/90 border border-white/10 rounded-xl text-xs text-white placeholder-gray-600 focus:outline-none focus:border-emerald resize-none font-medium"
@@ -230,7 +235,7 @@ const SupportWidget = () => {
                       className="w-full py-2.5 bg-emerald hover:bg-emerald/90 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(27,166,87,0.3)] transition-all cursor-pointer"
                     >
                       <Send size={13} />
-                      <span>Send Direct Note</span>
+                      <span>Send Message</span>
                     </motion.button>
                   </form>
                 )}

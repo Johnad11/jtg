@@ -37,9 +37,12 @@ const Footer = () => {
                     </div>
                 </div>
 
-                <div className="mt-12 pt-8 border-t border-white/5 text-center">
-                    <p className="text-gray-600 text-xs uppercase tracking-widest font-medium">
-                        © 2026 Johnad Traders Group. TRADING INVOLVES RISK.
+                <div className="mt-12 pt-8 border-t border-white/5 text-center space-y-1.5">
+                    <p className="text-gray-400 text-xs tracking-wide font-medium">
+                        &copy; {new Date().getFullYear()} Johnad Traders Group. All rights reserved.
+                    </p>
+                    <p className="text-gray-600 text-[11px] uppercase tracking-widest">
+                        Trading financial markets involves risk. Nothing on this site is financial advice.
                     </p>
                 </div>
             </div>

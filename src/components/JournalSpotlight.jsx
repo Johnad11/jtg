@@ -4,9 +4,9 @@ import SpotlightLayout from './SpotlightLayout';
 
 const JournalSpotlight = () => {
     const features = [
-        { icon: <Target />, text: "Precise Lot Size Calculator" },
-        { icon: <ShieldCheck />, text: "Risk-Per-Trade Enforcement" },
-        { icon: <Shovel />, text: "Performance Deep-Dive Metrics" }
+        { icon: <Target />, text: "Fast lot size calculator" },
+        { icon: <ShieldCheck />, text: "Clear risk-per-trade limits" },
+        { icon: <Shovel />, text: "Honest win, loss, and trade stats" }
     ];
 
     const mockup = (
@@ -17,7 +17,7 @@ const JournalSpotlight = () => {
                     <div className="w-3 h-3 rounded-full bg-yellow-500/50"></div>
                     <div className="w-3 h-3 rounded-full bg-green-500/50"></div>
                 </div>
-                <div className="text-[10px] text-gray-500 font-mono tracking-widest">RISK FORTRESS v2.0</div>
+                <div className="text-[10px] text-gray-500 font-mono tracking-widest">JTG JOURNAL • CALCULATOR</div>
                 <div className="w-12"></div>
             </div>
 
@@ -43,7 +43,7 @@ const JournalSpotlight = () => {
                         <span className="text-white font-bold">XAUUSD</span>
                     </div>
                     <div className="mt-8 p-6 rounded-xl bg-emerald/10 border border-emerald/50 flex flex-col items-center justify-center">
-                        <div className="text-[10px] text-emerald font-bold mb-1 tracking-widest">RECOMMENDED POSITION</div>
+                        <div className="text-[10px] text-emerald font-bold mb-1 tracking-widest">POSITION SIZE</div>
                         <div className="text-4xl font-black text-white">2.00 LOTS</div>
                         <div className="text-[10px] text-gray-400 mt-2">TOTAL RISK: $500.00</div>
                     </div>
@@ -56,8 +56,8 @@ const JournalSpotlight = () => {
         <SpotlightLayout
             id="journal"
             badge="Journal"
-            headline="Your digital risk fortress."
-            description="Precisely calculate lot sizes, track performance metrics, and eliminate emotional bias with institutional-grade journaling tools. Built for traders who take their capital seriously."
+            headline="Size every trade before you enter."
+            description="Work out the exact lot size for your account, stick to your risk limit on every setup, and keep a clean log of your trades so you can see what actually pays."
             features={features}
             mockup={mockup}
         />

@@ -26,9 +26,10 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
+import { buildSubsidiaryUrl } from '../utils/subsidiarySync';
 
 const EcosystemPortal = () => {
-  const { user, userData, loading, logout, updateUserProfile } = useAuth();
+  const { user, userData, loading, sessionExpired, logout, updateUserProfile } = useAuth();
   const navigate = useNavigate();
 
   // Dropdown & Modal States
@@ -41,7 +42,7 @@ const EcosystemPortal = () => {
     username: '',
     tradingStyle: 'Day Trader',
     preferredPair: 'XAUUSD (Gold)',
-    bio: 'Risk-first trader executing market structure and institutional order flow.'
+    bio: 'Focused on clean risk management and steady execution.'
   });
 
   const [isUpdating, setIsUpdating] = useState(false);
@@ -100,9 +101,14 @@ const EcosystemPortal = () => {
         throw new Error('Username cannot exceed 20 characters.');
       }
 
-      await updateUserProfile(profileForm.displayName, cleanNewHandle);
+      const nextDisplayName =
+        profileForm.displayName.trim() === cleanUsername
+          ? cleanNewHandle
+          : profileForm.displayName;
 
-      setUpdateSuccess('Profile updated! Previous handle was released immediately.');
+      await updateUserProfile(nextDisplayName, cleanNewHandle);
+
+      setUpdateSuccess('Profile updated across your JTG account. Your old username is now available.');
       setTimeout(() => {
         setUpdateSuccess('');
         setShowProfileModal(false);
@@ -118,54 +124,54 @@ const EcosystemPortal = () => {
     {
       id: "journal",
       title: "Journal",
-      category: "RISK FORTRESS & CALCULATOR",
-      description: "Precisely calculate lot sizes, enforce risk-per-trade rules, and eliminate emotional bias with institutional-grade journaling tools.",
+      category: "RISK & POSITION CALCULATOR",
+      description: "Work out your lot size, follow your risk-per-trade limits, and keep a clean record of every trade.",
       icon: <Calculator className="text-emerald" size={28} />,
-      badge: "LIVE UTILITY",
+      badge: "FREE TOOL",
       badgeColor: "bg-emerald/10 text-emerald border-emerald/20",
       externalUrl: "https://jtgjournal.johnadtradersgroup.name.ng/",
-      cta: "Launch Journal",
+      cta: "Open Journal",
       isLive: true,
-      features: ["Live Risk-to-Reward Ratio", "Lot Size Calculator", "Account Drawdown Protection"]
+      features: ["Risk-to-Reward Tracking", "Lot Size Calculator", "Drawdown Tracking"]
     },
     {
       id: "themes",
       title: "Themes",
-      category: "FINANCE & TRADING STOREFRONT",
-      description: "Where we sell finance-grade themes and wallpapers: FX candlestick art, crypto, stocks, shares, degen & DeFi aesthetics for multi-monitor, mobile, and tablet setups.",
+      category: "TRADING SCREEN STORE",
+      description: "Dark-mode wallpapers, lockscreens, and terminal color sets made for forex, crypto, stock, and DeFi screens.",
       icon: <Palette className="text-emerald" size={28} />,
-      badge: "LIVE STOREFRONT",
+      badge: "LIVE STORE",
       badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
       externalUrl: "https://themes.johnadtradersgroup.name.ng/",
-      cta: "Launch Themes Store",
+      cta: "Open Themes Store",
       isLive: true,
-      features: ["FX & Crypto OLED Wallpapers", "Degen & DeFi Terminal Themes", "Stock Market Multi-Monitor Setups"]
+      features: ["Forex & Crypto OLED Wallpapers", "DeFi & Web3 Lockscreens", "Multi-Monitor Setups"]
     },
     {
       id: "education",
       title: "Education",
-      category: "ACADEMY & PSYCHOLOGY",
-      description: "Data over guesswork. Access high-level market structure analysis, psychological frameworks, and strategic blueprints tailored for modern prop traders.",
+      category: "LESSONS & PSYCHOLOGY",
+      description: "Clear lessons on market structure, trading psychology, and sticking to your rules without guesswork.",
       icon: <GraduationCap className="text-amber-400" size={28} />,
       badge: "COMING SOON",
       badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/25",
       externalUrl: "#",
       cta: "Coming Soon",
       isLive: false,
-      features: ["Institutional Order Flow", "Trader Psychology Protocols", "Prop Firm Rule Blueprints"]
+      features: ["Market Structure Lessons", "Trading Psychology Guides", "Prop Firm Rule Checklists"]
     },
     {
       id: "advisory",
       title: "Advisory",
-      category: "INSTITUTIONAL RISK SUITE",
-      description: "Institutional-grade risk oversight, bespoke strategy consulting, and portfolio advisory to protect capital and scale across funded prop firms.",
+      category: "ACCOUNT RISK OVERSIGHT",
+      description: "Drawdown checks, risk rules, and straightforward guidance to help you protect funded and personal accounts.",
       icon: <Shield className="text-amber-400" size={28} />,
       badge: "COMING SOON",
       badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/25",
       externalUrl: "#",
       cta: "Coming Soon",
       isLive: false,
-      features: ["Prop Firm Challenge Auditing", "Risk Algorithm Diagnostics", "Private Strategy Consultations"]
+      features: ["Prop Account Reviews", "Daily Loss Guardrails", "One-on-One Strategy Calls"]
     }
   ];
 
@@ -195,16 +201,18 @@ const EcosystemPortal = () => {
             <Lock size={28} />
           </div>
           <h2 className="text-2xl font-black text-white mb-2 uppercase tracking-tight">
-            Ecosystem Access Required
+            {sessionExpired ? 'Session Timed Out' : 'Sign In Required'}
           </h2>
           <p className="text-sm text-gray-400 mb-6 leading-relaxed">
-            Please sign in with Google or Email to unlock the full JTG Ecosystem Command Center and all 4 trading pillars.
+            {sessionExpired
+              ? 'For your security, you were signed out after being away. Please sign in again to open your dashboard.'
+              : 'Sign in with Google or your email to open your JTG dashboard and tools.'}
           </p>
           <Link
             to="/auth"
             className="w-full py-3.5 px-4 bg-emerald hover:bg-emerald/90 text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(27,166,87,0.35)] transition-all cursor-pointer"
           >
-            <span>Sign In / Get Started</span>
+            <span>Sign In</span>
             <ArrowUpRight size={16} />
           </Link>
           <div className="mt-4">
@@ -249,7 +257,7 @@ const EcosystemPortal = () => {
                   Johnad Traders Group
                 </span>
                 <span className="text-[10px] text-gray-500 uppercase tracking-widest block font-mono">
-                  Ecosystem Dashboard
+                  Member Dashboard
                 </span>
               </div>
             </Link>
@@ -357,13 +365,13 @@ const EcosystemPortal = () => {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald/10 border border-emerald/20 text-emerald text-xs font-bold tracking-wide uppercase mb-3">
                 <ShieldCheck size={14} />
-                <span>Verified Member Dashboard</span>
+                <span>Member Dashboard</span>
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight">
                 Welcome <span className="text-emerald">{cleanUsername}</span>
               </h1>
               <p className="text-gray-400 text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
-                Your authenticated access portal to the Johnad Traders Group ecosystem. Access our live official branches or preview upcoming arms in active development.
+                Your JTG account hub. Open your live tools below or check what is coming next.
               </p>
             </div>
 
@@ -371,24 +379,24 @@ const EcosystemPortal = () => {
               <motion.a
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                href="https://jtgjournal.johnadtradersgroup.name.ng/"
+                href={buildSubsidiaryUrl('https://jtgjournal.johnadtradersgroup.name.ng/', cleanUsername)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-5 py-3 rounded-xl bg-emerald hover:bg-emerald/90 text-white font-bold text-sm flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(27,166,87,0.3)]"
               >
-                <span>Launch Journal</span>
+                <span>Open Journal</span>
                 <ExternalLink size={15} />
               </motion.a>
               <motion.a
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                href="https://themes.johnadtradersgroup.name.ng/"
+                href={buildSubsidiaryUrl('https://themes.johnadtradersgroup.name.ng/', cleanUsername)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-sm flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Sparkles size={15} className="text-emerald" />
-                <span>Themes Storefront</span>
+                <span>Themes Store</span>
                 <ExternalLink size={14} className="text-gray-400" />
               </motion.a>
             </div>
@@ -399,14 +407,14 @@ const EcosystemPortal = () => {
         <div className="mb-8 flex items-center justify-between">
           <div>
             <h2 className="text-xs font-bold uppercase tracking-widest text-emerald mb-1">
-              Active Ecosystem Arms
+              Your JTG Tools
             </h2>
             <p className="text-2xl font-black uppercase text-white">
-              Direct Access Terminals
+              All Platforms
             </p>
           </div>
           <span className="text-xs text-gray-500 font-mono hidden sm:inline-block">
-            2 OF 4 ARMS LIVE • 2 COMING SOON
+            2 LIVE • 2 COMING SOON
           </span>
         </div>
 
@@ -453,7 +461,7 @@ const EcosystemPortal = () => {
                     <ArrowUpRight size={18} className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald" />
                   ) : (
                     <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase">
-                      In Pipeline
+                      In Progress
                     </span>
                   )}
                 </h3>
@@ -475,7 +483,7 @@ const EcosystemPortal = () => {
               <div className="pt-4 border-t border-white/5">
                 {arm.isLive ? (
                   <a
-                    href={arm.externalUrl}
+                    href={buildSubsidiaryUrl(arm.externalUrl, cleanUsername)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full py-3.5 px-4 bg-emerald hover:bg-emerald/90 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(27,166,87,0.2)] cursor-pointer"
@@ -487,7 +495,6 @@ const EcosystemPortal = () => {
                   <div className="w-full py-3.5 px-4 bg-white/5 border border-white/10 text-gray-400 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 cursor-not-allowed select-none">
                     <Clock size={15} className="text-amber-400" />
                     <span className="text-gray-300 font-bold">Coming Soon</span>
-                    <span className="text-[11px] text-amber-400/80 font-mono">(Launch Pending)</span>
                   </div>
                 )}
               </div>
@@ -512,8 +519,8 @@ const EcosystemPortal = () => {
                     <Edit3 size={18} />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black uppercase">Edit Trader Profile</h3>
-                    <p className="text-xs text-gray-400">Change your unique handle and trader identity</p>
+                    <h3 className="text-xl font-black uppercase">Edit Profile</h3>
+                    <p className="text-xs text-gray-400">Update your username and display name</p>
                   </div>
                 </div>
                 <button
@@ -541,7 +548,7 @@ const EcosystemPortal = () => {
               <form onSubmit={handleSaveProfile} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Unique Handle / Username
+                    Username
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald">
@@ -559,17 +566,17 @@ const EcosystemPortal = () => {
                       }
                       maxLength={20}
                       className="w-full pl-10 pr-4 py-2.5 bg-navy-950 border border-white/10 rounded-xl text-sm text-white font-mono focus:outline-none focus:border-emerald"
-                      placeholder="new_unique_handle"
+                      placeholder="your_username"
                     />
                   </div>
                   <p className="mt-1 text-[11px] text-gray-500">
-                    Changing your handle checks for uniqueness and releases your previous handle immediately.
+                    Usernames must be unique. Your old username is released as soon as you save a new one.
                   </p>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Display Name / Trader Alias
+                    Display Name
                   </label>
                   <input
                     type="text"

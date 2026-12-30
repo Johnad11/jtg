@@ -4,9 +4,9 @@ import SpotlightLayout from './SpotlightLayout';
 
 const PropManagementSpotlight = () => {
     const features = [
-        { icon: <Eye />, text: "24/7 Automated Drawdown Monitoring" },
-        { icon: <Zap />, text: "Instant Profit Injection Safeguards" },
-        { icon: <ShieldCheck />, text: "Multi-Account Synchronization" }
+        { icon: <Eye />, text: "Round-the-clock drawdown tracking" },
+        { icon: <Zap />, text: "Early alerts near daily loss limits" },
+        { icon: <ShieldCheck />, text: "Keep multiple prop accounts in sync" }
     ];
 
     const mockup = (
@@ -17,7 +17,7 @@ const PropManagementSpotlight = () => {
                     <div className="w-3 h-3 rounded-full bg-yellow-500/50"></div>
                     <div className="w-3 h-3 rounded-full bg-green-500/50"></div>
                 </div>
-                <div className="text-[10px] text-amber-400 font-mono tracking-widest uppercase">Institutional Advisory • Coming Soon</div>
+                <div className="text-[10px] text-amber-400 font-mono tracking-widest uppercase">JTG Advisory • Coming Soon</div>
                 <div className="w-12"></div>
             </div>
 
@@ -33,7 +33,7 @@ const PropManagementSpotlight = () => {
                 <div className="space-y-6">
                     <div className="p-4 rounded-xl bg-white/5 border border-white/5">
                         <div className="flex justify-between items-center mb-2">
-                            <span className="text-xs text-gray-400 uppercase">Algorithm Development</span>
+                            <span className="text-xs text-gray-400 uppercase">Build Progress</span>
                             <span className="text-xs text-amber-400 font-bold">96%</span>
                         </div>
                         <div className="w-full h-2 bg-navy-900 rounded-full overflow-hidden">
@@ -44,7 +44,7 @@ const PropManagementSpotlight = () => {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-col items-center">
                             <Shield className="text-amber-400 mb-2" size={20} />
-                            <div className="text-[10px] text-amber-400 font-bold">IN PIPELINE</div>
+                            <div className="text-[10px] text-amber-400 font-bold">IN PROGRESS</div>
                         </div>
                         <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex flex-col items-center">
                             <Zap className="text-gray-500 mb-2" size={20} />
@@ -60,8 +60,8 @@ const PropManagementSpotlight = () => {
         <SpotlightLayout
             id="management"
             badge="Advisory & Prop Management (Coming Soon)"
-            headline="Institutional-grade risk oversight."
-            description="Deploy advanced algorithms and automated safeguards to protect capital and maintain growth across multiple prop firm accounts. We monitor the data so you can focus on the trade."
+            headline="Protect your account from bad days."
+            description="Keep clear drawdown limits across your funded and prop firm accounts so one rough session doesn't undo weeks of steady work."
             features={features}
             mockup={mockup}
             reverse={true}

@@ -8,9 +8,12 @@ import {
 import { motion } from 'framer-motion';
 import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
+import { buildSubsidiaryUrl } from '../utils/subsidiarySync';
 
 const ThemesPage = () => {
-  const { user } = useAuth();
+  const { user, userData } = useAuth();
+  const activeUsername = userData?.username || user?.displayName?.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || '';
+  const themesStoreUrl = buildSubsidiaryUrl('https://themes.johnadtradersgroup.name.ng/', activeUsername);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedDevice, setSelectedDevice] = useState('All');
 
@@ -24,7 +27,7 @@ const ThemesPage = () => {
       category: "FX & Charts",
       device: "Desktop 4K/6K",
       price: "$19",
-      description: "True OLED black backdrop with luminescent green and red institutional order blocks. Eliminates eye fatigue during 8-hour London/NY sessions.",
+      description: "True OLED black backdrop with crisp green and red candlestick accents. Easy on the eyes during long London and New York sessions.",
       badge: "BESTSELLER",
       badgeColor: "bg-emerald/10 text-emerald border-emerald/20",
       resolution: "4K UHD + 6K Ultrawide",
@@ -36,7 +39,7 @@ const ThemesPage = () => {
       category: "Crypto & Web3",
       device: "Dual Monitor",
       price: "$24",
-      description: "High-octane neon cyan & hot magenta trading terminal wallpaper with live on-chain heatmaps and liquidation waterfall aesthetics.",
+      description: "Neon cyan and magenta dual-screen wallpapers inspired by on-chain charts and order-book heatmaps.",
       badge: "POPULAR",
       badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
       resolution: "Dual 4K / 32:9 Super Ultrawide",
@@ -48,7 +51,7 @@ const ThemesPage = () => {
       category: "Stocks & Shares",
       device: "Desktop 4K/6K",
       price: "$19",
-      description: "Understated elegance. Matte dark-navy finish with subtle golden Fibonacci golden ratio geometry and S&P/Nasdaq market cap layouts.",
+      description: "Matte dark-navy backgrounds with subtle gold Fibonacci lines and clean index layouts.",
       badge: "MINIMALIST",
       badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/20",
       resolution: "Retina 5K + 4K UHD",
@@ -60,7 +63,7 @@ const ThemesPage = () => {
       category: "DeFi & Degen",
       device: "iPhone/Android",
       price: "$14",
-      description: "Sleek mobile lockscreens featuring decentralized liquidity pool vectors, gas tracking widgets, and smart contract flowcharts.",
+      description: "Dark mobile lockscreens and matching widget styles made for DeFi and Web3 users.",
       badge: "NEW",
       badgeColor: "bg-emerald/10 text-emerald border-emerald/20",
       resolution: "Super Retina OLED Mobile",
@@ -72,7 +75,7 @@ const ThemesPage = () => {
       category: "FX & Charts",
       device: "Full Bundle",
       price: "$39",
-      description: "The complete setup. Harmonious bronze, gold, and deep charcoal themes calibrated to Fibonacci retracement levels across all devices.",
+      description: "A full desktop, tablet, and phone set in warm gold, bronze, and charcoal tones.",
       badge: "COMPLETE PACK",
       badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
       resolution: "Universal All-Device Bundle",
@@ -84,7 +87,7 @@ const ThemesPage = () => {
       category: "Crypto & Web3",
       device: "Dual Monitor",
       price: "$22",
-      description: "Inspired by Bloomberg terminals with a Web3 degen twist. Real-time volatility gradient patterns and perpetual funding rate schemes.",
+      description: "Terminal-style dark layouts with clean grid lines and subtle volatility gradients for dual monitors.",
       badge: "ALPHA",
       badgeColor: "bg-red-500/10 text-red-400 border-red-500/20",
       resolution: "Dual 4K + Ultrawide",
@@ -142,12 +145,12 @@ const ThemesPage = () => {
 
           <div className="flex items-center gap-3">
             <a
-              href="https://themes.johnadtradersgroup.name.ng/"
+              href={themesStoreUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs font-semibold text-emerald hover:text-white px-3 py-2 rounded-lg bg-emerald/10 border border-emerald/20 hover:bg-emerald/20 transition-colors inline-flex items-center gap-1.5"
             >
-              <span>Launch Storefront</span>
+              <span>Open Store</span>
               <ArrowUpRight size={13} />
             </a>
 
@@ -155,7 +158,7 @@ const ThemesPage = () => {
               to="/ecosystem"
               className="text-xs font-semibold text-gray-300 hover:text-white px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors inline-flex items-center gap-1.5"
             >
-              <span>Ecosystem Hub</span>
+              <span>Dashboard</span>
               <ArrowUpRight size={13} />
             </Link>
 
@@ -163,7 +166,7 @@ const ThemesPage = () => {
               to={user ? "/ecosystem" : "/auth"}
               className="bg-emerald hover:bg-emerald/90 text-white px-5 py-2 rounded-full font-bold text-xs sm:text-sm transition-all shadow-[0_0_15px_rgba(27,166,87,0.3)]"
             >
-              {user ? "My Account" : "Login"}
+              {user ? "My Account" : "Sign In"}
             </Link>
           </div>
         </div>
@@ -178,18 +181,18 @@ const ThemesPage = () => {
         >
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald/10 border border-emerald/20 text-emerald text-xs font-bold uppercase tracking-wider mb-5">
             <Palette size={14} />
-            <span>Curated for FX, Crypto, Stocks & DeFi Battlestations</span>
+            <span>Made for Forex, Crypto, Stocks & DeFi Setups</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white mb-6">
-            High-Performance <br />
+            Trading <br />
             <span className="bg-gradient-to-r from-emerald via-teal-300 to-electric-blue bg-clip-text text-transparent">
               Themes & Wallpapers
             </span>
           </h1>
 
           <p className="max-w-2xl mx-auto text-gray-400 text-sm sm:text-base leading-relaxed mb-8">
-            Elevate your daily workstation with handcrafted OLED candlestick art, dark-mode crypto aesthetics, Wall Street minimalist suites, and matching mobile lockscreens.
+            Clean dark-mode wallpapers, lockscreens, and terminal color sets built for traders who spend hours at their screens.
           </p>
 
           {/* Category Filters */}
@@ -258,7 +261,7 @@ const ThemesPage = () => {
 
               <div className="pt-3 border-t border-white/5 flex items-center gap-3">
                 <a
-                  href="https://themes.johnadtradersgroup.name.ng/"
+                  href={themesStoreUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 px-4 bg-emerald hover:bg-emerald/90 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(27,166,87,0.2)]"

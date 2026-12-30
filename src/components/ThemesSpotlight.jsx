@@ -31,10 +31,10 @@ const ThemesSpotlight = () => {
     ];
 
     const features = [
-        "Curated for FX, Crypto, Stocks, Shares, Degen & DeFi traders",
-        "Deep pitch-black OLED wallpapers (saves battery & reduces eye strain)",
-        "Handcrafted lockscreen widgets, app icons, and matching terminal schemes",
-        "Instant digital delivery + cross-device responsive setups"
+        "Made for forex, crypto, stocks, and DeFi screens",
+        "True black OLED wallpapers that save battery and cut glare",
+        "Matching lockscreens, app icons, and chart color sets",
+        "Instant download for desktop, tablet, and phone"
     ];
 
     const containerVariants = {
@@ -75,7 +75,7 @@ const ThemesSpotlight = () => {
                         </motion.h2>
 
                         <motion.p variants={itemVariants} className="text-gray-400 text-lg mb-8 leading-relaxed">
-                            Stop staring at generic wallpapers. Themes is your dedicated digital marketplace for high-performance trader setups — featuring ultra-crisp 4K/6K OLED candlestick art, cyberpunk crypto/degen aesthetics, stocks & equities themes, and minimalist DeFi dark modes.
+                            Clean up your trading screens. Pick from dark 4K and 6K OLED wallpapers, crypto and DeFi lockscreens, and minimal chart color setups built for long sessions.
                         </motion.p>
 
                         <motion.div variants={itemVariants} className="space-y-3">
@@ -168,7 +168,7 @@ const ThemesSpotlight = () => {
                                 <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
                                     <span className="flex items-center gap-1.5 text-emerald font-medium">
                                         <Sparkles size={14} />
-                                        <span>Instant Automated Digital Delivery</span>
+                                        <span>Instant digital download</span>
                                     </span>
                                     <span className="text-gray-500 font-mono text-[11px]">
                                         4K OLED & 6K Multi-Monitor

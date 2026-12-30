@@ -27,6 +27,8 @@ const AuthPage = () => {
   const {
     user,
     userData,
+    sessionExpired,
+    clearSessionExpired,
     loginWithGoogle,
     loginWithEmail,
     signUpWithEmail,
@@ -62,6 +64,7 @@ const AuthPage = () => {
 
   const handleGoogleAuth = async () => {
     setError('');
+    clearSessionExpired();
     setIsSubmitting(true);
     try {
       const res = await loginWithGoogle();
@@ -81,6 +84,7 @@ const AuthPage = () => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
+    clearSessionExpired();
     setIsSubmitting(true);
 
     try {
@@ -152,7 +156,7 @@ const AuthPage = () => {
     setIsResending(true);
     try {
       await resendVerificationEmail();
-      setSuccessMessage(`A fresh verification link has been dispatched to ${verificationEmailTarget}.`);
+      setSuccessMessage(`We sent a new verification link to ${verificationEmailTarget}.`);
     } catch (err) {
       setError(err.message || 'Failed to resend verification email.');
     } finally {
@@ -217,7 +221,7 @@ const AuthPage = () => {
           </span>
         </Link>
         <p className="text-sm text-gray-400 mt-2 font-medium">
-          Sign in or create an account to access all arms of the JTG Ecosystem
+          Sign in or create an account to access all JTG tools.
         </p>
       </motion.div>
 
@@ -240,11 +244,11 @@ const AuthPage = () => {
                 Verify Your Email
               </h2>
               <p className="text-xs text-gray-400 mt-2 leading-relaxed">
-                We sent a secure activation link to: <br />
+                We sent a verification link to: <br />
                 <span className="font-bold text-white font-mono">{verificationEmailTarget}</span>
               </p>
               <p className="text-xs text-gray-500 mt-2">
-                Please click the link inside the email before proceeding to your dashboard. Check your spam or promotions folder if needed.
+                Open the link in that email to verify your address, then come back and click below. Check your spam folder if you don't see it.
               </p>
             </div>
 
@@ -323,12 +327,20 @@ const AuthPage = () => {
           </div>
         ) : (
           <>
+            {/* Session expired notice */}
+            {!user && sessionExpired && (
+              <div className="mb-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2.5">
+                <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-400" />
+                <span>Your previous session timed out for your security. Please sign in again.</span>
+              </div>
+            )}
+
             {/* Already logged-in banner */}
             {user && (
               <div className="mb-6 p-4 rounded-2xl bg-emerald/10 border border-emerald/30 text-white space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald">Active Account</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald">Signed In</span>
                     <p className="text-sm font-bold truncate text-white">{activeHandle}</p>
                   </div>
                   <button
@@ -457,7 +469,7 @@ const AuthPage = () => {
               {mode === 'signup' && (
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Claim Unique Handle
+                    Username
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald">
@@ -468,13 +480,13 @@ const AuthPage = () => {
                       required
                       value={username}
                       onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                      placeholder="chosen_handle"
+                      placeholder="your_username"
                       maxLength={20}
                       className="w-full pl-10 pr-4 py-3 bg-navy-950/80 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-emerald font-mono text-sm"
                     />
                   </div>
                   <p className="mt-1 text-[11px] text-gray-500">
-                    Alphanumeric & underscores only. Your permanent JTG identity.
+                    Letters, numbers, and underscores only (3–20 characters).
                   </p>
                 </div>
               )}
@@ -551,7 +563,7 @@ const AuthPage = () => {
                   </>
                 ) : (
                   <>
-                    <span>{mode === 'signup' ? 'Create Account & Send Verification' : 'Sign In to Dashboard'}</span>
+                    <span>{mode === 'signup' ? 'Create Account' : 'Sign In'}</span>
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -560,7 +572,7 @@ const AuthPage = () => {
 
             <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-center gap-2 text-xs text-gray-400">
               <Shield size={14} className="text-emerald" />
-              <span>Secured by Firebase Auth</span>
+              <span>Protected by Firebase Authentication</span>
             </div>
           </>
         )}

@@ -62,7 +62,7 @@ const Hero = () => {
                 >
                     STOP GAMBLING. <br />
                     <span className="bg-gradient-to-r from-emerald via-teal-300 to-electric-blue bg-clip-text text-transparent inline-block">
-                        START SCALING.
+                        TRADE WITH A PLAN.
                     </span>
                 </motion.h1>
 
@@ -71,7 +71,7 @@ const Hero = () => {
                     variants={itemVariants}
                     className="text-gray-400 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
                 >
-                    The institutional command center for modern traders. Precision journaling, digital workstation themes, proprietary risk management, and market intelligence.
+                    Practical tools for real traders. Calculate your lot sizes, log every trade, customize your trading screens, and build steady habits in one place.
                 </motion.p>
 
                 {/* Buttons */}
@@ -96,7 +96,7 @@ const Hero = () => {
                             whileTap={{ scale: 0.95 }}
                         >
                             <Sparkles size={20} className="text-emerald" />
-                            <span>Explore Ecosystem</span>
+                            <span>See Our Tools</span>
                         </motion.button>
                     </a>
                 </motion.div>

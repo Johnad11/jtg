@@ -71,10 +71,10 @@ const UsernameModal = ({ isOpen, onSubmit, onLogout, userEmail, initialSuggested
           </div>
 
           <h2 className="text-2xl font-black text-center tracking-tight text-white mb-2">
-            Claim Your Unique Handle
+            Pick Your Username
           </h2>
           <p className="text-sm text-center text-gray-400 mb-6">
-            Welcome to the JTG Ecosystem! Choose your unique <span className="text-emerald font-semibold">@username</span> before entering your dashboard.
+            Welcome to Johnad Traders Group. Choose a <span className="text-emerald font-semibold">@username</span> to finish setting up your account.
           </p>
 
           {userEmail && (
@@ -105,7 +105,7 @@ const UsernameModal = ({ isOpen, onSubmit, onLogout, userEmail, initialSuggested
                 />
               </div>
               <p className="mt-2 text-xs text-gray-500">
-                3–20 characters. Alphanumeric and underscores only.
+                3–20 characters. Letters, numbers, and underscores only.
               </p>
             </div>
 
@@ -124,10 +124,10 @@ const UsernameModal = ({ isOpen, onSubmit, onLogout, userEmail, initialSuggested
               {isSubmitting ? (
                 <>
                   <Loader2 size={18} className="animate-spin" />
-                  <span>Verifying & Setting Up Dashboard...</span>
+                  <span>Setting up your account...</span>
                 </>
               ) : (
-                <span>Claim Handle & Launch Dashboard</span>
+                <span>Save & Continue</span>
               )}
             </button>
           </form>

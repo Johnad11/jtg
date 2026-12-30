@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Calculator, GraduationCap, Palette, Shield, ArrowUpRight, Lock, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import { buildSubsidiaryUrl } from '../utils/subsidiarySync';
 
 const Ecosystem = () => {
-    const { user } = useAuth();
+    const { user, userData } = useAuth();
     const navigate = useNavigate();
+    const activeUsername = userData?.username || user?.displayName?.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || '';
 
     const products = [
         {
@@ -17,25 +19,25 @@ const Ecosystem = () => {
                     <Lock size={12} className="absolute -bottom-1 -right-1 text-emerald bg-navy-900 rounded-full" />
                 </div>
             ),
-            text: "Your digital risk fortress. Precisely calculate lot sizes, track performance metrics, and eliminate emotional bias with institutional-grade journaling tools.",
-            badge: "FREE UTILITY",
+            text: "Calculate your lot size before you enter a trade, track your risk, and review your results without second-guessing.",
+            badge: "FREE TOOL",
             targetUrl: "https://jtgjournal.johnadtradersgroup.name.ng/",
-            cta: "Access Journal",
+            cta: "Open Journal",
             isLive: true
         },
         {
             title: "Themes",
             icon: <Palette className="text-emerald" size={24} />,
-            text: "Next-generation dark mode digital storefront and UI systems purpose-built for FX, crypto, stocks, shares, degen and DeFi trading setups.",
-            badge: "STOREFRONT",
+            text: "Dark-mode wallpapers, lockscreens, and screen packs made for forex, crypto, stock, and DeFi traders.",
+            badge: "STORE",
             targetUrl: "https://themes.johnadtradersgroup.name.ng/",
-            cta: "Access Themes",
+            cta: "Browse Themes",
             isLive: true
         },
         {
             title: "Education",
             icon: <GraduationCap className="text-amber-400" size={24} />,
-            text: "Data over guesswork. Access high-level market analysis, psychological frameworks, and strategic blueprints designed for the modern fintech landscape.",
+            text: "Plain, practical lessons on reading price, managing emotions, and sticking to a trading plan.",
             badge: "COMING SOON",
             targetUrl: "#",
             cta: "Coming Soon",
@@ -44,7 +46,7 @@ const Ecosystem = () => {
         {
             title: "Advisory",
             icon: <Shield className="text-amber-400" size={24} />,
-            text: "Institutional-grade risk oversight, bespoke strategy consulting, and portfolio advisory to protect capital and scale across prop firms.",
+            text: "Drawdown checks, risk rules, and straightforward guidance to help you protect funded and personal accounts.",
             badge: "COMING SOON",
             targetUrl: "#",
             cta: "Coming Soon",
@@ -77,7 +79,7 @@ const Ecosystem = () => {
             navigate('/auth?redirect=/ecosystem');
         } else if (product.targetUrl.startsWith('http')) {
             e.preventDefault();
-            window.open(product.targetUrl, '_blank', 'noopener,noreferrer');
+            window.open(buildSubsidiaryUrl(product.targetUrl, activeUsername), '_blank', 'noopener,noreferrer');
         }
     };
 
@@ -92,10 +94,10 @@ const Ecosystem = () => {
                     transition={{ duration: 0.6 }}
                 >
                     <h2 className="text-emerald font-bold tracking-widest text-sm mb-3 uppercase">
-                        The Core Ecosystem
+                        What We Offer
                     </h2>
                     <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight">
-                        Engineered for High-Performance Traders
+                        Four Tools, One Account
                     </h3>
                 </motion.div>
 
@@ -107,7 +109,9 @@ const Ecosystem = () => {
                     viewport={{ once: true, margin: "-60px" }}
                 >
                     {products.map((product, index) => {
-                        const destination = user ? product.targetUrl : '/auth?redirect=/ecosystem';
+                        const destination = user
+                            ? buildSubsidiaryUrl(product.targetUrl, activeUsername)
+                            : '/auth?redirect=/ecosystem';
                         return (
                             <motion.div
                                 key={index}
@@ -156,7 +160,7 @@ const Ecosystem = () => {
                                             <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
                                                 <span>{product.title}</span>
                                                 <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/10 text-amber-400/90 border border-amber-500/20 font-semibold">
-                                                    In Pipeline
+                                                    In Progress
                                                 </span>
                                             </h3>
                                         </div>

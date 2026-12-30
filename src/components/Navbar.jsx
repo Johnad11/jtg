@@ -138,7 +138,7 @@ const Navbar = () => {
                                                 </div>
                                                 <div className="mt-2.5 flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald/10 text-emerald text-[11px] font-semibold">
                                                     <ShieldCheck size={14} />
-                                                    <span>Verified JTG Identity</span>
+                                                    <span>Signed in</span>
                                                 </div>
                                             </div>
 
@@ -148,7 +148,7 @@ const Navbar = () => {
                                                     onClick={() => setDropdownOpen(false)}
                                                     className="w-full text-left px-4 py-2.5 text-xs text-gray-200 hover:text-white hover:bg-white/5 flex items-center justify-between transition-colors font-medium"
                                                 >
-                                                    <span className="text-emerald font-bold">Launch Ecosystem Portal</span>
+                                                    <span className="text-emerald font-bold">Open Dashboard</span>
                                                     <LayoutDashboard size={14} className="text-emerald" />
                                                 </Link>
                                             </div>
@@ -174,7 +174,7 @@ const Navbar = () => {
                                     className="inline-flex items-center gap-2 bg-emerald hover:bg-emerald/90 text-white px-6 py-2.5 rounded-full font-bold text-sm transition-all shadow-[0_0_20px_rgba(27,166,87,0.35)] cursor-pointer"
                                 >
                                     <LogIn size={16} />
-                                    <span>Login</span>
+                                    <span>Sign In</span>
                                 </motion.button>
                             </Link>
                         )}
