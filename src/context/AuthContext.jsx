@@ -8,7 +8,8 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   sendEmailVerification,
-  updateProfile
+  updateProfile,
+  deleteUser
 } from 'firebase/auth';
 import {
   doc,
@@ -16,6 +17,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  runTransaction,
   onSnapshot,
   collection,
   query,
@@ -110,6 +112,48 @@ const isSessionExpiredForUser = (firebaseUser) => {
   return false;
 };
 
+const DEFAULT_TRADING_STYLE = 'Day Trader';
+const DEFAULT_PREFERRED_PAIR = 'XAUUSD (Gold)';
+const DEFAULT_BIO = 'Focused on clean risk management and steady execution.';
+
+const pickFirstNonEmpty = (...values) => {
+  for (const val of values) {
+    if (typeof val === 'string' && val.trim()) {
+      return val.trim();
+    }
+  }
+  return '';
+};
+
+const mergeToolBuckets = (docs = [], key) =>
+  docs.reduce((acc, item) => {
+    const bucket = item && typeof item[key] === 'object' && item[key] !== null ? item[key] : null;
+    return bucket ? { ...acc, ...bucket } : acc;
+  }, {});
+
+const toEpochMs = (timestampLike) => {
+  if (!timestampLike) return 0;
+  if (typeof timestampLike === 'number' && Number.isFinite(timestampLike)) return timestampLike;
+  if (typeof timestampLike === 'string') {
+    const parsed = Date.parse(timestampLike);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (typeof timestampLike?.toMillis === 'function') {
+    return timestampLike.toMillis();
+  }
+  if (typeof timestampLike?.seconds === 'number') {
+    return timestampLike.seconds * 1000;
+  }
+  return 0;
+};
+
+const isPasswordAccountUnverified = (firebaseUser) => {
+  if (!firebaseUser) return false;
+  const usesPassword = firebaseUser.providerData?.some((p) => p.providerId === 'password');
+  return Boolean(usesPassword && !firebaseUser.emailVerified);
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -121,10 +165,30 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [userData, setUserData] = useState(null);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [showUsernameModal, setShowUsernameModal] = useState(false);
   const [suggestedUsername, setSuggestedUsername] = useState('');
+
+  const getCachedProfileExtras = (uid) => {
+    try {
+      const raw = localStorage.getItem(`jtg_profile_extras_${uid}`);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const setCachedProfileExtras = (uid, extras) => {
+    try {
+      if (uid) {
+        localStorage.setItem(`jtg_profile_extras_${uid}`, JSON.stringify(extras));
+      }
+    } catch (e) {
+      console.warn('Could not cache profile extras to localStorage:', e);
+    }
+  };
 
   // Helper to load cached username from localStorage if Firestore has permission restrictions
   const getCachedUsername = (uid, email = '') => {
@@ -148,9 +212,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Collect all username records associated with an email across users, email_usernames, and usernames
-  const collectEmailRecords = useCallback(async (email) => {
+  // Collect all username and profile records associated with an email across email_usernames, users, and usernames
+  const collectEmailRecords = useCallback(async (email, rawEmail = '') => {
     const cleanEmail = normalizeEmail(email);
+    const trimmedRawEmail = rawEmail ? rawEmail.trim() : '';
     const result = {
       emailDoc: null,
       userDocs: [],
@@ -168,27 +233,47 @@ export const AuthProvider = ({ children }) => {
     }
 
     try {
-      const usersSnapshot = await getDocs(
-        query(collection(db, 'users'), where('email', '==', cleanEmail))
-      );
-      result.userDocs = usersSnapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ref: docSnap.ref,
-        data: docSnap.data()
-      }));
+      const seenUserIds = new Set();
+      const queries = [query(collection(db, 'users'), where('email', '==', cleanEmail))];
+      if (trimmedRawEmail && trimmedRawEmail !== cleanEmail) {
+        queries.push(query(collection(db, 'users'), where('email', '==', trimmedRawEmail)));
+      }
+      const snapshots = await Promise.all(queries.map((q) => getDocs(q)));
+      snapshots.forEach((snap) => {
+        snap.docs.forEach((docSnap) => {
+          if (!seenUserIds.has(docSnap.id)) {
+            seenUserIds.add(docSnap.id);
+            result.userDocs.push({
+              id: docSnap.id,
+              ref: docSnap.ref,
+              data: docSnap.data()
+            });
+          }
+        });
+      });
     } catch (err) {
       console.warn('Users email query skipped or restricted:', err);
     }
 
     try {
-      const usernamesSnapshot = await getDocs(
-        query(collection(db, 'usernames'), where('email', '==', cleanEmail))
-      );
-      result.usernameDocs = usernamesSnapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ref: docSnap.ref,
-        data: docSnap.data()
-      }));
+      const seenHandles = new Set();
+      const queries = [query(collection(db, 'usernames'), where('email', '==', cleanEmail))];
+      if (trimmedRawEmail && trimmedRawEmail !== cleanEmail) {
+        queries.push(query(collection(db, 'usernames'), where('email', '==', trimmedRawEmail)));
+      }
+      const snapshots = await Promise.all(queries.map((q) => getDocs(q)));
+      snapshots.forEach((snap) => {
+        snap.docs.forEach((docSnap) => {
+          if (!seenHandles.has(docSnap.id)) {
+            seenHandles.add(docSnap.id);
+            result.usernameDocs.push({
+              id: docSnap.id,
+              ref: docSnap.ref,
+              data: docSnap.data()
+            });
+          }
+        });
+      });
     } catch (err) {
       console.warn('Usernames email query skipped or restricted:', err);
     }
@@ -196,46 +281,105 @@ export const AuthProvider = ({ children }) => {
     return result;
   }, []);
 
-  // Propagate dominant username across Firestore, delete conflicting username records, and update local/cookie state
+  // Atomically reserve a username in usernames/{handle} and release owned stale handles
+  const reserveUsernameAtomically = useCallback(
+    async ({ uid, email, username, staleUsernames = [], source = 'jtg-ecosystem', isVerified = true }) => {
+      const cleanUsername = normalizeUsername(username);
+      const cleanEmail = normalizeEmail(email);
+      if (!cleanUsername || !uid) return;
+
+      const syncTimestamp = new Date().toISOString();
+      const targetRef = doc(db, 'usernames', cleanUsername);
+      const staleHandles = Array.from(
+        new Set(staleUsernames.map((h) => normalizeUsername(h)).filter((h) => h && h !== cleanUsername))
+      );
+
+      try {
+        await runTransaction(db, async (transaction) => {
+          const targetSnap = await transaction.get(targetRef);
+          if (targetSnap.exists()) {
+            const reserved = targetSnap.data() || {};
+            const reservedEmail = normalizeEmail(reserved.email);
+            const ownedByUser =
+              reserved.uid === uid || (isVerified && cleanEmail && reservedEmail === cleanEmail);
+            if (!ownedByUser) {
+              throw new Error(`@${cleanUsername} is already taken. Please pick another username.`);
+            }
+          }
+
+          const staleSnaps = await Promise.all(
+            staleHandles.map((handle) => transaction.get(doc(db, 'usernames', handle)))
+          );
+
+          staleSnaps.forEach((staleSnap, idx) => {
+            if (!staleSnap.exists()) return;
+            const staleData = staleSnap.data() || {};
+            const staleEmail = normalizeEmail(staleData.email);
+            const ownedByUser =
+              staleData.uid === uid || (isVerified && cleanEmail && staleEmail === cleanEmail);
+            if (ownedByUser) {
+              transaction.delete(doc(db, 'usernames', staleHandles[idx]));
+            }
+          });
+
+          transaction.set(targetRef, {
+            username: cleanUsername,
+            uid,
+            email: cleanEmail,
+            source,
+            updatedAt: syncTimestamp
+          });
+        });
+      } catch (err) {
+        if (err?.message?.includes('already taken')) {
+          throw err;
+        }
+        console.warn('Atomic username reservation skipped or restricted:', err);
+      }
+    },
+    []
+  );
+
+  // Propagate unified identity (username, displayName, profile extras) across Firestore and subdomain cookie
   const syncUsernameAcrossSubsidiaries = useCallback(
     async ({
       uid,
       email,
       username,
       displayName,
+      photoURL = '',
+      tradingStyle = DEFAULT_TRADING_STYLE,
+      preferredPair = DEFAULT_PREFERRED_PAIR,
+      bio = DEFAULT_BIO,
       staleUsernames = [],
-      source = 'jtg-ecosystem'
+      source = 'jtg-ecosystem',
+      isVerified = true,
+      skipAtomicReserve = false
     }) => {
       const cleanUsername = normalizeUsername(username);
       const cleanEmail = normalizeEmail(email);
       if (!cleanUsername) return;
 
       setCachedUsername(uid, cleanUsername, cleanEmail);
-      setCrossSubdomainIdentityCookie(cleanUsername, cleanEmail);
+      setCrossSubdomainIdentityCookie(cleanUsername);
 
       const syncTimestamp = new Date().toISOString();
       const staleSet = new Set(
         staleUsernames.map((u) => normalizeUsername(u)).filter((u) => u && u !== cleanUsername)
       );
 
-      // Reserve the canonical username in usernames/{cleanUsername}
-      try {
-        await setDoc(
-          doc(db, 'usernames', cleanUsername),
-          {
-            username: cleanUsername,
-            uid: uid || '',
-            email: cleanEmail,
-            source,
-            updatedAt: syncTimestamp
-          },
-          { merge: true }
-        );
-      } catch (err) {
-        console.warn('Username reservation sync skipped or restricted:', err);
+      if (!skipAtomicReserve && uid) {
+        await reserveUsernameAtomically({
+          uid,
+          email: cleanEmail,
+          username: cleanUsername,
+          staleUsernames: Array.from(staleSet),
+          source,
+          isVerified
+        });
       }
 
-      if (cleanEmail) {
+      if (cleanEmail && isVerified) {
         try {
           await setDoc(
             doc(db, 'email_usernames', cleanEmail),
@@ -243,7 +387,12 @@ export const AuthProvider = ({ children }) => {
               email: cleanEmail,
               username: cleanUsername,
               displayName: displayName || cleanUsername,
+              photoURL: photoURL || '',
+              tradingStyle: tradingStyle || DEFAULT_TRADING_STYLE,
+              preferredPair: preferredPair || DEFAULT_PREFERRED_PAIR,
+              bio: bio ?? DEFAULT_BIO,
               uid: uid || '',
+              verified: true,
               source,
               updatedAt: syncTimestamp
             },
@@ -264,15 +413,16 @@ export const AuthProvider = ({ children }) => {
               if (existingHandle && existingHandle !== cleanUsername) {
                 staleSet.add(existingHandle);
               }
-              if (docSnap.id === uid && existingHandle === cleanUsername) {
-                return Promise.resolve();
-              }
               const shouldUpdateDisplay =
                 !docData.displayName ||
                 (existingHandle && docData.displayName.toLowerCase() === existingHandle);
               return updateDoc(docSnap.ref, {
                 username: cleanUsername,
                 displayName: shouldUpdateDisplay ? displayName || cleanUsername : docData.displayName,
+                photoURL: photoURL || docData.photoURL || '',
+                tradingStyle: tradingStyle || docData.tradingStyle || DEFAULT_TRADING_STYLE,
+                preferredPair: preferredPair || docData.preferredPair || DEFAULT_PREFERRED_PAIR,
+                bio: bio ?? docData.bio ?? DEFAULT_BIO,
                 ecosystemPrimary: docSnap.id === uid ? true : docData.ecosystemPrimary || false,
                 source,
                 updatedAt: syncTimestamp
@@ -295,23 +445,22 @@ export const AuthProvider = ({ children }) => {
         } catch (err) {
           console.warn('Stale username lookup skipped or restricted:', err);
         }
-      }
 
-      // Delete any non-dominant / conflicting username reservations
-      await Promise.all(
-        Array.from(staleSet).map(async (staleHandle) => {
-          try {
-            await deleteDoc(doc(db, 'usernames', staleHandle));
-          } catch (err) {
-            console.warn(`Could not delete stale username "${staleHandle}":`, err);
-          }
-        })
-      );
+        await Promise.all(
+          Array.from(staleSet).map(async (staleHandle) => {
+            try {
+              await deleteDoc(doc(db, 'usernames', staleHandle));
+            } catch (err) {
+              console.warn(`Could not delete stale username "${staleHandle}":`, err);
+            }
+          })
+        );
+      }
     },
-    []
+    [reserveUsernameAtomically]
   );
 
-  // Fetch or reconcile user document in Firestore; JTG Ecosystem username is dominant on conflict
+  // Fetch and reconcile unified profile across JTG Ecosystem, JTG Journal, and JTG Themes by verified email
   const fetchUserData = useCallback(
     async (firebaseUser) => {
       if (!firebaseUser) {
@@ -321,7 +470,9 @@ export const AuthProvider = ({ children }) => {
       }
 
       const cleanEmail = normalizeEmail(firebaseUser.email);
+      const isVerified = !isPasswordAccountUnverified(firebaseUser);
       const cached = getCachedUsername(firebaseUser.uid, cleanEmail);
+      const cachedExtras = getCachedProfileExtras(firebaseUser.uid);
 
       let primaryUserData = null;
       try {
@@ -333,7 +484,32 @@ export const AuthProvider = ({ children }) => {
         console.warn('Firestore user lookup restricted or permission denied; using local/auth profile fallback.', err);
       }
 
-      const records = await collectEmailRecords(cleanEmail);
+      // Hold off cross-account email reconciliation until email ownership is verified
+      if (!isVerified) {
+        const unverifiedHandle = normalizeUsername(primaryUserData?.username || cached);
+        if (unverifiedHandle) {
+          const pendingData = {
+            ...(primaryUserData || {}),
+            uid: firebaseUser.uid,
+            email: cleanEmail || firebaseUser.email || '',
+            username: unverifiedHandle,
+            displayName: primaryUserData?.displayName || firebaseUser.displayName || unverifiedHandle,
+            photoURL: primaryUserData?.photoURL || firebaseUser.photoURL || '',
+            tradingStyle: primaryUserData?.tradingStyle || cachedExtras.tradingStyle || DEFAULT_TRADING_STYLE,
+            preferredPair: primaryUserData?.preferredPair || cachedExtras.preferredPair || DEFAULT_PREFERRED_PAIR,
+            bio: primaryUserData?.bio ?? cachedExtras.bio ?? DEFAULT_BIO
+          };
+          setCachedUsername(firebaseUser.uid, unverifiedHandle, cleanEmail);
+          setCrossSubdomainIdentityCookie(unverifiedHandle);
+          setUserData(pendingData);
+          setShowUsernameModal(false);
+          return pendingData;
+        }
+        setUserData(null);
+        return null;
+      }
+
+      const records = await collectEmailRecords(cleanEmail, firebaseUser.email || '');
       const primaryHandle = normalizeUsername(primaryUserData?.username);
 
       const ecosystemTaggedUserDoc = records.userDocs.find(
@@ -341,13 +517,24 @@ export const AuthProvider = ({ children }) => {
           (entry.data?.ecosystemPrimary || entry.data?.source === 'jtg-ecosystem') &&
           normalizeUsername(entry.data?.username)
       );
-      const fallbackUserDoc = records.userDocs.find((entry) =>
-        normalizeUsername(entry.data?.username)
-      );
+      // Sort sibling docs oldest -> newest so newest timestamps win in merges and fallback selection
+      const sortedOtherDocs = records.userDocs
+        .filter((entry) => entry.id !== firebaseUser.uid)
+        .map((entry) => entry.data || {})
+        .sort(
+          (a, b) =>
+            (toEpochMs(a.updatedAt) || toEpochMs(a.createdAt)) -
+            (toEpochMs(b.updatedAt) || toEpochMs(b.createdAt))
+        );
+      const otherUserDocsData = sortedOtherDocs;
+      const latestOtherWithUsername = [...sortedOtherDocs]
+        .reverse()
+        .find((data) => normalizeUsername(data?.username));
+      const fallbackUserDoc = latestOtherWithUsername ? { data: latestOtherWithUsername } : undefined;
       const emailIndexHandle = normalizeUsername(records.emailDoc?.username);
       const usernameDocHandle = normalizeUsername(records.usernameDocs[0]?.id);
 
-      // JTG Ecosystem username takes precedence whenever conflicting usernames exist for this email
+      // Canonical priority: verified user doc -> JTG Ecosystem tagged doc -> email index -> latest subsidiary doc -> cached
       const dominantUsername =
         primaryHandle ||
         normalizeUsername(ecosystemTaggedUserDoc?.data?.username) ||
@@ -368,50 +555,153 @@ export const AuthProvider = ({ children }) => {
           (handle) => handle && handle !== dominantUsername
         );
 
+        const nonHandleDisplayCandidate = (...candidates) =>
+          candidates.find(
+            (val) =>
+              typeof val === 'string' &&
+              val.trim() &&
+              !conflictingHandles.includes(val.trim().toLowerCase())
+          )?.trim() || '';
+
         const resolvedDisplayName =
-          primaryUserData?.displayName && !conflictingHandles.includes(primaryUserData.displayName.toLowerCase())
-            ? primaryUserData.displayName
-            : records.emailDoc?.displayName && !conflictingHandles.includes(records.emailDoc.displayName.toLowerCase())
-            ? records.emailDoc.displayName
-            : firebaseUser.displayName && !conflictingHandles.includes(firebaseUser.displayName.toLowerCase())
-            ? firebaseUser.displayName
-            : dominantUsername;
+          nonHandleDisplayCandidate(
+            primaryUserData?.displayName,
+            ecosystemTaggedUserDoc?.data?.displayName,
+            records.emailDoc?.displayName,
+            fallbackUserDoc?.data?.displayName,
+            firebaseUser.displayName
+          ) || dominantUsername;
+
+        const allMatchedDocs = [
+          primaryUserData,
+          ecosystemTaggedUserDoc?.data,
+          records.emailDoc,
+          ...otherUserDocsData
+        ].filter(Boolean);
+
+        const resolvedPhotoURL = pickFirstNonEmpty(
+          primaryUserData?.photoURL,
+          ecosystemTaggedUserDoc?.data?.photoURL,
+          records.emailDoc?.photoURL,
+          ...otherUserDocsData.map((d) => d.photoURL),
+          firebaseUser.photoURL
+        );
+
+        const resolvedTradingStyle =
+          pickFirstNonEmpty(
+            primaryUserData?.tradingStyle,
+            ecosystemTaggedUserDoc?.data?.tradingStyle,
+            records.emailDoc?.tradingStyle,
+            ...otherUserDocsData.map((d) => d.tradingStyle),
+            cachedExtras.tradingStyle
+          ) || DEFAULT_TRADING_STYLE;
+
+        const resolvedPreferredPair =
+          pickFirstNonEmpty(
+            primaryUserData?.preferredPair,
+            ecosystemTaggedUserDoc?.data?.preferredPair,
+            records.emailDoc?.preferredPair,
+            ...otherUserDocsData.map((d) => d.preferredPair),
+            cachedExtras.preferredPair
+          ) || DEFAULT_PREFERRED_PAIR;
+
+        const resolvedBio =
+          pickFirstNonEmpty(
+            primaryUserData?.bio,
+            ecosystemTaggedUserDoc?.data?.bio,
+            records.emailDoc?.bio,
+            ...otherUserDocsData.map((d) => d.bio),
+            cachedExtras.bio
+          ) || DEFAULT_BIO;
+
+        const reversedDocsForBucketMerge = [...otherUserDocsData, primaryUserData].filter(Boolean);
 
         const reconciledData = {
+          ...(fallbackUserDoc?.data || {}),
           ...(primaryUserData || {}),
           uid: firebaseUser.uid,
           email: cleanEmail || firebaseUser.email || '',
           username: dominantUsername,
           displayName: resolvedDisplayName,
-          photoURL: primaryUserData?.photoURL || firebaseUser.photoURL || '',
+          photoURL: resolvedPhotoURL,
+          tradingStyle: resolvedTradingStyle,
+          preferredPair: resolvedPreferredPair,
+          bio: resolvedBio,
+          journal: mergeToolBuckets(reversedDocsForBucketMerge, 'journal'),
+          education: mergeToolBuckets(reversedDocsForBucketMerge, 'education'),
+          themes: mergeToolBuckets(reversedDocsForBucketMerge, 'themes'),
+          advisory: mergeToolBuckets(reversedDocsForBucketMerge, 'advisory'),
           ecosystemPrimary: true,
           source: 'jtg-ecosystem',
           updatedAt: primaryUserData?.updatedAt || new Date().toISOString()
         };
 
+        setCachedProfileExtras(firebaseUser.uid, {
+          tradingStyle: resolvedTradingStyle,
+          preferredPair: resolvedPreferredPair,
+          bio: resolvedBio
+        });
+
+        const hasUnmergedDocs =
+          otherUserDocsData.length > 0 &&
+          (!primaryUserData ||
+            !primaryUserData.tradingStyle ||
+            !primaryUserData.preferredPair ||
+            allMatchedDocs.some((d) => normalizeUsername(d.username) !== dominantUsername));
+
         const needsSync =
           conflictingHandles.length > 0 ||
+          hasUnmergedDocs ||
           !primaryHandle ||
           emailIndexHandle !== dominantUsername ||
+          records.emailDoc?.displayName !== resolvedDisplayName ||
           records.usernameDocs.every((entry) => entry.id !== dominantUsername);
 
         if (needsSync) {
+          try {
+            await syncUsernameAcrossSubsidiaries({
+              uid: firebaseUser.uid,
+              email: cleanEmail,
+              username: dominantUsername,
+              displayName: resolvedDisplayName,
+              photoURL: resolvedPhotoURL,
+              tradingStyle: resolvedTradingStyle,
+              preferredPair: resolvedPreferredPair,
+              bio: resolvedBio,
+              staleUsernames: conflictingHandles,
+              source: 'jtg-ecosystem',
+              isVerified: true
+            });
+          } catch (syncErr) {
+            if (syncErr?.message?.includes('already taken')) {
+              // Another user already reserved this legacy handle: preserve all merged profile/tool data
+              // and prompt this user to choose a new unique username without losing their account info.
+              const profileWithoutHandle = {
+                ...reconciledData,
+                username: ''
+              };
+              try {
+                await setDoc(doc(db, 'users', firebaseUser.uid), profileWithoutHandle, { merge: true });
+              } catch (persistErr) {
+                console.warn('Could not save merged profile during handle collision:', persistErr);
+              }
+              setUserData(profileWithoutHandle);
+              const altSuggestion = `${dominantUsername.slice(0, 15)}_jtg`;
+              setSuggestedUsername(altSuggestion);
+              setShowUsernameModal(true);
+              return profileWithoutHandle;
+            }
+            throw syncErr;
+          }
+
           try {
             await setDoc(doc(db, 'users', firebaseUser.uid), reconciledData, { merge: true });
           } catch (err) {
             console.warn('Could not persist reconciled dominant username to user doc:', err);
           }
-          await syncUsernameAcrossSubsidiaries({
-            uid: firebaseUser.uid,
-            email: cleanEmail,
-            username: dominantUsername,
-            displayName: resolvedDisplayName,
-            staleUsernames: conflictingHandles,
-            source: 'jtg-ecosystem'
-          });
         } else {
           setCachedUsername(firebaseUser.uid, dominantUsername, cleanEmail);
-          setCrossSubdomainIdentityCookie(dominantUsername, cleanEmail);
+          setCrossSubdomainIdentityCookie(dominantUsername);
         }
 
         setUserData(reconciledData);
@@ -439,6 +729,7 @@ export const AuthProvider = ({ children }) => {
     setSessionExpired(true);
     setUser(null);
     setUserData(null);
+    setEmailVerified(false);
     setShowUsernameModal(false);
     try {
       await signOut(auth);
@@ -458,6 +749,7 @@ export const AuthProvider = ({ children }) => {
         }
         setSessionExpired(false);
         setUser(currentUser);
+        setEmailVerified(!isPasswordAccountUnverified(currentUser));
         try {
           await fetchUserData(currentUser);
         } catch (err) {
@@ -466,6 +758,7 @@ export const AuthProvider = ({ children }) => {
       } else {
         setUser(null);
         setUserData(null);
+        setEmailVerified(false);
         setShowUsernameModal(false);
       }
       setLoading(false);
@@ -540,7 +833,7 @@ export const AuthProvider = ({ children }) => {
         if (nextHandle) {
           setUserData(data);
           setCachedUsername(user.uid, nextHandle, cleanEmail);
-          setCrossSubdomainIdentityCookie(nextHandle, cleanEmail);
+          setCrossSubdomainIdentityCookie(nextHandle);
           setShowUsernameModal(false);
         }
       },
@@ -550,7 +843,7 @@ export const AuthProvider = ({ children }) => {
     );
 
     let unsubscribeEmail = () => {};
-    if (cleanEmail) {
+    if (cleanEmail && !isPasswordAccountUnverified(user)) {
       const emailDocRef = doc(db, 'email_usernames', cleanEmail);
       unsubscribeEmail = onSnapshot(
         emailDocRef,
@@ -559,34 +852,57 @@ export const AuthProvider = ({ children }) => {
           const indexData = docSnap.data();
           const indexHandle = normalizeUsername(indexData?.username);
           const localHandle = normalizeUsername(userData?.username || getCachedUsername(user.uid, cleanEmail));
-          if (!indexHandle || !localHandle || indexHandle === localHandle) return;
+          if (!indexHandle || !localHandle) return;
+
+          const profileDiffers =
+            indexHandle !== localHandle ||
+            (indexData?.displayName && indexData.displayName !== userData?.displayName) ||
+            (indexData?.tradingStyle && indexData.tradingStyle !== userData?.tradingStyle) ||
+            (indexData?.preferredPair && indexData.preferredPair !== userData?.preferredPair) ||
+            (typeof indexData?.bio === 'string' && indexData.bio !== userData?.bio);
+
+          if (!profileDiffers) return;
 
           const indexUpdatedMs = indexData?.updatedAt ? Date.parse(indexData.updatedAt) : 0;
           const localUpdatedMs = userData?.updatedAt ? Date.parse(userData.updatedAt) : 0;
 
-          // If a subsidiary explicitly updated the username more recently, adopt & sync it;
-          // otherwise JTG Ecosystem remains dominant and removes the conflicting username.
+          // If a subsidiary explicitly updated the profile more recently, adopt & sync it;
+          // otherwise JTG Ecosystem remains dominant and reconciles all copies.
           if (indexData?.source !== 'jtg-ecosystem' && indexUpdatedMs > localUpdatedMs) {
+            const nextDisplayName = indexData.displayName || indexHandle;
+            const nextStyle = indexData.tradingStyle || userData?.tradingStyle || DEFAULT_TRADING_STYLE;
+            const nextPair = indexData.preferredPair || userData?.preferredPair || DEFAULT_PREFERRED_PAIR;
+            const nextBio = indexData.bio ?? userData?.bio ?? DEFAULT_BIO;
+            const nextPhoto = indexData.photoURL || userData?.photoURL || '';
             try {
               await setDoc(
                 userDocRef,
                 {
                   username: indexHandle,
-                  displayName: indexData.displayName || indexHandle,
+                  displayName: nextDisplayName,
+                  photoURL: nextPhoto,
+                  tradingStyle: nextStyle,
+                  preferredPair: nextPair,
+                  bio: nextBio,
                   updatedAt: indexData.updatedAt
                 },
                 { merge: true }
               );
             } catch (err) {
-              console.warn('Could not sync subsidiary username update to user doc:', err);
+              console.warn('Could not sync subsidiary profile update to user doc:', err);
             }
             await syncUsernameAcrossSubsidiaries({
               uid: user.uid,
               email: cleanEmail,
               username: indexHandle,
-              displayName: indexData.displayName || indexHandle,
-              staleUsernames: [localHandle],
-              source: indexData.source || 'subsidiary'
+              displayName: nextDisplayName,
+              photoURL: nextPhoto,
+              tradingStyle: nextStyle,
+              preferredPair: nextPair,
+              bio: nextBio,
+              staleUsernames: indexHandle !== localHandle ? [localHandle] : [],
+              source: indexData.source || 'subsidiary',
+              isVerified: true
             });
           } else {
             await syncUsernameAcrossSubsidiaries({
@@ -594,8 +910,13 @@ export const AuthProvider = ({ children }) => {
               email: cleanEmail,
               username: localHandle,
               displayName: userData?.displayName || localHandle,
-              staleUsernames: [indexHandle],
-              source: 'jtg-ecosystem'
+              photoURL: userData?.photoURL || user?.photoURL || '',
+              tradingStyle: userData?.tradingStyle || DEFAULT_TRADING_STYLE,
+              preferredPair: userData?.preferredPair || DEFAULT_PREFERRED_PAIR,
+              bio: userData?.bio ?? DEFAULT_BIO,
+              staleUsernames: indexHandle !== localHandle ? [indexHandle] : [],
+              source: 'jtg-ecosystem',
+              isVerified: true
             });
           }
         },
@@ -609,7 +930,7 @@ export const AuthProvider = ({ children }) => {
       unsubscribeUser();
       unsubscribeEmail();
     };
-  }, [user?.uid, user?.email, userData?.email, userData?.username, userData?.displayName, userData?.updatedAt, syncUsernameAcrossSubsidiaries]);
+  }, [user, userData?.email, userData?.username, userData?.displayName, userData?.photoURL, userData?.tradingStyle, userData?.preferredPair, userData?.bio, userData?.updatedAt, syncUsernameAcrossSubsidiaries]);
 
   // Check username availability across both users and usernames collections
   const checkUsernameAvailable = async (username) => {
@@ -675,6 +996,7 @@ export const AuthProvider = ({ children }) => {
       const result = await signInWithPopup(auth, provider);
       markSessionStarted();
       setSessionExpired(false);
+      setEmailVerified(!isPasswordAccountUnverified(result.user));
       const profile = await fetchUserData(result.user);
       return { user: result.user, profile };
     } catch (error) {
@@ -685,11 +1007,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Email & Password Sign Up with verification email
+  // Email & Password Sign Up with existing email check, atomic handle lock, and verification email
   const signUpWithEmail = async (email, password, desiredUsername) => {
     setLoading(true);
     try {
-      let cleanUsername = desiredUsername?.trim().toLowerCase();
+      const cleanEmail = normalizeEmail(email);
+      let cleanUsername = normalizeUsername(desiredUsername);
+
       if (cleanUsername) {
         await checkUsernameAvailable(cleanUsername);
       } else {
@@ -703,13 +1027,20 @@ export const AuthProvider = ({ children }) => {
       markSessionStarted();
       setSessionExpired(false);
 
+      // Reserve the desired username atomically for this new UID
+      await reserveUsernameAtomically({
+        uid: newUser.uid,
+        email: cleanEmail,
+        username: cleanUsername,
+        source: 'jtg-ecosystem',
+        isVerified: false
+      });
+
       try {
         await updateProfile(newUser, { displayName: cleanUsername });
       } catch (e) {
         console.warn('Could not update profile display name:', e);
       }
-
-      const cleanEmail = normalizeEmail(newUser.email || email);
 
       const newUserData = {
         uid: newUser.uid,
@@ -717,6 +1048,9 @@ export const AuthProvider = ({ children }) => {
         displayName: cleanUsername,
         photoURL: '',
         username: cleanUsername,
+        tradingStyle: DEFAULT_TRADING_STYLE,
+        preferredPair: DEFAULT_PREFERRED_PAIR,
+        bio: DEFAULT_BIO,
         ecosystemPrimary: true,
         source: 'jtg-ecosystem',
         createdAt: serverTimestamp(),
@@ -729,17 +1063,20 @@ export const AuthProvider = ({ children }) => {
 
       try {
         const userDocRef = doc(db, 'users', newUser.uid);
-        await setDoc(userDocRef, newUserData);
+        await setDoc(userDocRef, newUserData, { merge: true });
       } catch (firestoreErr) {
         console.warn('Firestore write restricted or permission denied; cached profile locally.', firestoreErr);
       }
 
+      // Reserve local handle immediately; cross-doc email index sync runs once email is verified
       await syncUsernameAcrossSubsidiaries({
         uid: newUser.uid,
         email: cleanEmail,
         username: cleanUsername,
         displayName: cleanUsername,
-        source: 'jtg-ecosystem'
+        source: 'jtg-ecosystem',
+        isVerified: false,
+        skipAtomicReserve: true
       });
 
       try {
@@ -750,6 +1087,7 @@ export const AuthProvider = ({ children }) => {
 
       setUser(newUser);
       setUserData(newUserData);
+      setEmailVerified(!isPasswordAccountUnverified(newUser));
       setShowUsernameModal(false);
 
       return {
@@ -772,6 +1110,7 @@ export const AuthProvider = ({ children }) => {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       markSessionStarted();
       setSessionExpired(false);
+      setEmailVerified(!isPasswordAccountUnverified(userCredential.user));
       const profile = await fetchUserData(userCredential.user);
       return { user: userCredential.user, profile };
     } catch (error) {
@@ -791,12 +1130,18 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Reload user to check emailVerified status
+  // Reload user to check emailVerified status and trigger full cross-platform email reconciliation
   const checkEmailVerified = async () => {
     if (auth.currentUser) {
       await auth.currentUser.reload();
-      setUser(auth.currentUser);
-      return auth.currentUser.emailVerified;
+      const refreshed = auth.currentUser;
+      setUser(refreshed);
+      const verified = !isPasswordAccountUnverified(refreshed);
+      setEmailVerified(verified);
+      if (verified) {
+        await fetchUserData(refreshed);
+      }
+      return refreshed.emailVerified;
     }
     return false;
   };
@@ -815,6 +1160,7 @@ export const AuthProvider = ({ children }) => {
       await signOut(auth);
       setUser(null);
       setUserData(null);
+      setEmailVerified(false);
       setShowUsernameModal(false);
     } catch (error) {
       console.error('Logout Error:', error);
@@ -822,7 +1168,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Claim and verify username
+  // Claim and atomically reserve a unique username
   const claimUsername = async (chosenUsername) => {
     if (!user) {
       throw new Error('You must be signed in to claim a username.');
@@ -830,33 +1176,55 @@ export const AuthProvider = ({ children }) => {
 
     const cleanUsername = normalizeUsername(chosenUsername);
     const cleanEmail = normalizeEmail(user.email);
+    const isVerified = !isPasswordAccountUnverified(user);
     await checkUsernameAvailable(cleanUsername);
 
+    await reserveUsernameAtomically({
+      uid: user.uid,
+      email: cleanEmail,
+      username: cleanUsername,
+      source: 'jtg-ecosystem',
+      isVerified
+    });
+
+    const preservedDisplayName =
+      userData?.displayName && userData.displayName.trim()
+        ? userData.displayName.trim()
+        : cleanUsername;
+    const preservedTradingStyle = userData?.tradingStyle || DEFAULT_TRADING_STYLE;
+    const preservedPreferredPair = userData?.preferredPair || DEFAULT_PREFERRED_PAIR;
+    const preservedBio = userData?.bio ?? DEFAULT_BIO;
+    const preservedPhotoURL = userData?.photoURL || user.photoURL || '';
+
     try {
-      await updateProfile(user, { displayName: cleanUsername });
+      await updateProfile(user, { displayName: preservedDisplayName });
     } catch (e) {
       console.warn('Could not update display name:', e);
     }
 
     const newUserData = {
+      ...(userData || {}),
       uid: user.uid,
       email: cleanEmail,
-      displayName: cleanUsername,
-      photoURL: user.photoURL || '',
+      displayName: preservedDisplayName,
+      photoURL: preservedPhotoURL,
       username: cleanUsername,
+      tradingStyle: preservedTradingStyle,
+      preferredPair: preservedPreferredPair,
+      bio: preservedBio,
       ecosystemPrimary: true,
       source: 'jtg-ecosystem',
-      createdAt: serverTimestamp(),
+      createdAt: userData?.createdAt || serverTimestamp(),
       updatedAt: new Date().toISOString(),
-      journal: {},
-      education: {},
-      themes: {},
-      advisory: {}
+      journal: userData?.journal || {},
+      education: userData?.education || {},
+      themes: userData?.themes || {},
+      advisory: userData?.advisory || {}
     };
 
     try {
       const userDocRef = doc(db, 'users', user.uid);
-      await setDoc(userDocRef, newUserData);
+      await setDoc(userDocRef, newUserData, { merge: true });
     } catch (firestoreErr) {
       console.warn('Firestore setDoc restricted or permission denied; cached profile locally.', firestoreErr);
     }
@@ -865,8 +1233,14 @@ export const AuthProvider = ({ children }) => {
       uid: user.uid,
       email: cleanEmail,
       username: cleanUsername,
-      displayName: cleanUsername,
-      source: 'jtg-ecosystem'
+      displayName: preservedDisplayName,
+      photoURL: preservedPhotoURL,
+      tradingStyle: preservedTradingStyle,
+      preferredPair: preservedPreferredPair,
+      bio: preservedBio,
+      source: 'jtg-ecosystem',
+      isVerified,
+      skipAtomicReserve: true
     });
 
     setUserData(newUserData);
@@ -874,22 +1248,29 @@ export const AuthProvider = ({ children }) => {
     return newUserData;
   };
 
-  // Update Profile & Change Username with Uniqueness & Release of Old Handle
-  const updateUserProfile = async (newDisplayName, newDesiredUsername) => {
+  // Update Profile & Atomically Change Username with Uniqueness & Release of Old Handle
+  const updateUserProfile = async (newDisplayName, newDesiredUsername, profileExtras = {}) => {
     if (!user) {
       throw new Error('You must be signed in to update your profile.');
     }
 
     const cleanEmail = normalizeEmail(user.email);
+    const isVerified = !isPasswordAccountUnverified(user);
     const currentUsername = userData?.username || getCachedUsername(user.uid, cleanEmail) || '';
     const cleanNewUsername = normalizeUsername(newDesiredUsername);
 
-    // If changing username, verify uniqueness and release previous handle
-    if (cleanNewUsername && cleanNewUsername !== currentUsername) {
-      await checkUsernameAvailable(cleanNewUsername);
+    const finalUsername = cleanNewUsername || currentUsername;
+    if (finalUsername) {
+      await reserveUsernameAtomically({
+        uid: user.uid,
+        email: cleanEmail,
+        username: finalUsername,
+        staleUsernames: currentUsername && currentUsername !== finalUsername ? [currentUsername] : [],
+        source: 'jtg-ecosystem',
+        isVerified
+      });
     }
 
-    const finalUsername = cleanNewUsername || currentUsername;
     const trimmedDisplay = newDisplayName?.trim() || '';
     const finalDisplayName =
       !trimmedDisplay || (currentUsername && trimmedDisplay === currentUsername)
@@ -903,12 +1284,27 @@ export const AuthProvider = ({ children }) => {
       console.warn('Could not update auth displayName:', e);
     }
 
+    const nextTradingStyle = profileExtras.tradingStyle ?? userData?.tradingStyle ?? DEFAULT_TRADING_STYLE;
+    const nextPreferredPair = profileExtras.preferredPair ?? userData?.preferredPair ?? DEFAULT_PREFERRED_PAIR;
+    const nextBio = profileExtras.bio ?? userData?.bio ?? DEFAULT_BIO;
+    const nextPhotoURL = userData?.photoURL || user?.photoURL || '';
+
+    setCachedProfileExtras(user.uid, {
+      tradingStyle: nextTradingStyle,
+      preferredPair: nextPreferredPair,
+      bio: nextBio
+    });
+
     const updatedData = {
       ...userData,
       uid: user.uid,
       email: cleanEmail,
       displayName: finalDisplayName,
       username: finalUsername,
+      photoURL: nextPhotoURL,
+      tradingStyle: nextTradingStyle,
+      preferredPair: nextPreferredPair,
+      bio: nextBio,
       ecosystemPrimary: true,
       source: 'jtg-ecosystem',
       updatedAt: new Date().toISOString()
@@ -939,17 +1335,80 @@ export const AuthProvider = ({ children }) => {
       email: cleanEmail,
       username: finalUsername,
       displayName: finalDisplayName,
+      photoURL: nextPhotoURL,
+      tradingStyle: nextTradingStyle,
+      preferredPair: nextPreferredPair,
+      bio: nextBio,
       staleUsernames: currentUsername && currentUsername !== finalUsername ? [currentUsername] : [],
-      source: 'jtg-ecosystem'
+      source: 'jtg-ecosystem',
+      isVerified,
+      skipAtomicReserve: true
     });
 
     setUserData(updatedData);
     return updatedData;
   };
 
+  // Permanently delete account, handle reservation, and local cache
+  const deleteAccount = async () => {
+    const currentUser = auth.currentUser || user;
+    if (!currentUser) {
+      throw new Error('You must be signed in to delete your account.');
+    }
+
+    const cleanEmail = normalizeEmail(currentUser.email);
+    const currentHandle = normalizeUsername(
+      userData?.username || getCachedUsername(currentUser.uid, cleanEmail)
+    );
+
+    // Delete Firebase Auth account first so recent-login requirement rejects before wiping data
+    await deleteUser(currentUser);
+
+    try {
+      await deleteDoc(doc(db, 'users', currentUser.uid));
+    } catch (err) {
+      console.warn('Could not delete Firestore user doc:', err);
+    }
+
+    if (currentHandle) {
+      try {
+        await deleteDoc(doc(db, 'usernames', currentHandle));
+      } catch (err) {
+        console.warn('Could not delete Firestore username reservation:', err);
+      }
+    }
+
+    if (cleanEmail) {
+      try {
+        await deleteDoc(doc(db, 'email_usernames', cleanEmail));
+      } catch (err) {
+        console.warn('Could not delete email username index:', err);
+      }
+    }
+
+    try {
+      localStorage.removeItem(`jtg_username_${currentUser.uid}`);
+      localStorage.removeItem(`jtg_profile_extras_${currentUser.uid}`);
+      if (cleanEmail) {
+        localStorage.removeItem(`jtg_username_email_${cleanEmail}`);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    clearSessionTimestamps();
+    clearCrossSubdomainIdentityCookie();
+    setSessionExpired(false);
+    setUser(null);
+    setUserData(null);
+    setEmailVerified(false);
+    setShowUsernameModal(false);
+  };
+
   const value = {
     user,
     userData,
+    emailVerified,
     loading,
     sessionExpired,
     clearSessionExpired: () => setSessionExpired(false),
@@ -962,6 +1421,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     claimUsername,
     updateUserProfile,
+    deleteAccount,
     checkUsernameAvailable,
     setShowUsernameModal
   };

@@ -7,11 +7,10 @@ export const normalizeUsername = (username) =>
   (username ? username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') : '');
 
 /**
- * Stores the active username in a parent-domain cookie so sibling subdomains
- * (e.g. jtgjournal.johnadtradersgroup.name.ng, themes.johnadtradersgroup.name.ng)
- * can read the latest handle even before querying Firestore.
+ * Stores only the non-PII active @username in a parent-domain cookie so sibling
+ * subdomains can carry the trader's handle without exposing raw email addresses.
  */
-export const setCrossSubdomainIdentityCookie = (username, email = '') => {
+export const setCrossSubdomainIdentityCookie = (username) => {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
 
   const cleanUsername = normalizeUsername(username);
@@ -25,9 +24,8 @@ export const setCrossSubdomainIdentityCookie = (username, email = '') => {
   const commonAttrs = `; path=/; max-age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${domainAttr}${secureAttr}`;
 
   document.cookie = `jtg_username=${encodeURIComponent(cleanUsername)}${commonAttrs}`;
-  if (email) {
-    document.cookie = `jtg_email=${encodeURIComponent(normalizeEmail(email))}${commonAttrs}`;
-  }
+  // Scrub any legacy jtg_email cookie if previously set
+  document.cookie = `jtg_email=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${domainAttr}`;
 };
 
 export const clearCrossSubdomainIdentityCookie = () => {

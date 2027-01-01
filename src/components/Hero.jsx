@@ -1,106 +1,54 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowRight, Layers } from 'lucide-react';
 
 const Hero = () => {
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: {
-                staggerChildren: 0.15,
-                delayChildren: 0.2
-            }
-        }
-    };
-
-    const itemVariants = {
-        hidden: { opacity: 0, y: 30 },
-        visible: {
-            opacity: 1,
-            y: 0,
-            transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] }
-        }
-    };
-
     return (
-        <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden bg-navy-950">
-            {/* Background Blob Animation */}
-            <motion.div
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-electric-blue/10 rounded-full blur-[120px] pointer-events-none"
-                animate={{
-                    scale: [1, 1.1, 1],
-                    opacity: [0.3, 0.5, 0.3]
-                }}
-                transition={{
-                    duration: 8,
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                }}
+        <section className="relative pt-28 pb-16 sm:pt-36 sm:pb-20 lg:pt-44 lg:pb-28 overflow-hidden bg-navy-950 border-b border-white/10">
+            {/* Subtle static radial atmospheric glow */}
+            <div
+                aria-hidden="true"
+                className="absolute top-12 left-1/2 -translate-x-1/2 w-[720px] h-[380px] bg-electric-blue/15 rounded-full blur-[120px] pointer-events-none"
             />
 
-            <motion.div
-                className="relative max-w-5xl mx-auto px-4 text-center"
-                variants={containerVariants}
-                initial="hidden"
-                animate="visible"
-            >
-                {/* Badge */}
-                <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-white mb-8 uppercase tracking-widest hover:bg-white/10 transition-colors cursor-default">
-                    <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald"></span>
+            <div className="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">
+                {/* Official JTG Tagline */}
+                <h1 className="jtg-enter jtg-enter-1 text-4xl sm:text-6xl md:text-7xl lg:text-[5.25rem] font-black text-white leading-[1.05] tracking-tight mb-6 sm:mb-8 text-balance">
+                    STOP GAMBLING, <br />
+                    <span className="text-emerald-bright">
+                        START SCALING.
                     </span>
-                    JOHNAD TRADERS GROUP IS LIVE
-                </motion.div>
-
-                {/* Main Heading */}
-                <motion.h1
-                    variants={itemVariants}
-                    className="text-5xl md:text-7xl lg:text-8xl font-black text-white leading-[1.1] tracking-tight mb-8"
-                >
-                    STOP GAMBLING. <br />
-                    <span className="bg-gradient-to-r from-emerald via-teal-300 to-electric-blue bg-clip-text text-transparent inline-block">
-                        TRADE WITH A PLAN.
-                    </span>
-                </motion.h1>
+                </h1>
 
                 {/* Description */}
-                <motion.p
-                    variants={itemVariants}
-                    className="text-gray-400 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
-                >
-                    Practical tools for real traders. Calculate your lot sizes, log every trade, customize your trading screens, and build steady habits in one place.
-                </motion.p>
+                <p className="jtg-enter jtg-enter-2 text-slate-300 text-base sm:text-lg md:text-xl max-w-3xl mx-auto mb-8 sm:mb-10 leading-relaxed text-pretty">
+                    Trading gets loud fast. JTG is our answer to the noise: practical software to audit your trades, clean setups for your workspace, and structured learning built without the get-rich-quick promises. Use JTG Journal and JTG Themes now. More is on the way, done properly.
+                </p>
 
-                {/* Buttons */}
-                <motion.div
-                    variants={itemVariants}
-                    className="flex flex-col sm:flex-row items-center justify-center gap-4"
-                >
-                    <Link to="/auth">
-                        <motion.button
-                            className="flex items-center gap-2 bg-emerald hover:bg-emerald/90 text-white px-8 py-4 rounded-xl font-bold transition-all hover:scale-105 shadow-lg shadow-emerald/20 hover:shadow-emerald/40 cursor-pointer"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                        >
-                            <span>Get Started</span>
-                            <ArrowRight size={20} />
-                        </motion.button>
+                {/* Primary & Secondary Actions */}
+                <div className="jtg-enter jtg-enter-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 sm:gap-4 max-w-md sm:max-w-none mx-auto">
+                    <Link
+                        to="/auth"
+                        className="jtg-press jtg-row w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-emerald hover:bg-emerald-bright text-navy-950 px-7 py-3.5 rounded-xl font-bold text-base"
+                    >
+                        <span>Get Started</span>
+                        <ArrowRight size={20} className="jtg-row-arrow" aria-hidden="true" />
                     </Link>
-                    <a href="#ecosystem">
-                        <motion.button
-                            className="flex items-center gap-2 bg-transparent hover:bg-white/5 text-white border border-white/20 px-8 py-4 rounded-xl font-bold transition-all hover:scale-105 cursor-pointer"
-                            whileHover={{ scale: 1.05, backgroundColor: "rgba(255, 255, 255, 0.05)" }}
-                            whileTap={{ scale: 0.95 }}
-                        >
-                            <Sparkles size={20} className="text-emerald" />
-                            <span>See Our Tools</span>
-                        </motion.button>
+                    <a
+                        href="#ecosystem"
+                        className="jtg-press w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white border border-white/20 px-7 py-3.5 rounded-xl font-bold text-base"
+                    >
+                        <Layers size={19} className="text-emerald-bright" aria-hidden="true" />
+                        <span>Explore Ecosystem</span>
                     </a>
-                </motion.div>
-            </motion.div>
+                </div>
+
+                {/* Live Status Line */}
+                <p className="jtg-enter jtg-enter-4 mt-7 text-xs sm:text-sm text-slate-400 font-medium inline-flex items-center justify-center gap-2">
+                    <span className="inline-block h-2 w-2 rounded-full bg-emerald" aria-hidden="true" />
+                    <span>Journal &amp; Themes live now &bull; One JTG account across every tool</span>
+                </p>
+            </div>
         </section>
     );
 };

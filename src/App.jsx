@@ -1,5 +1,6 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect, lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { LazyMotion, domAnimation, MotionConfig } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Ecosystem from './components/Ecosystem';
@@ -8,14 +9,65 @@ import PropManagementSpotlight from './components/PropManagementSpotlight';
 import ThemesSpotlight from './components/ThemesSpotlight';
 import EducationSpotlight from './components/EducationSpotlight';
 import Footer from './components/Footer';
-import SupportWidget from './components/SupportWidget';
 import ErrorBoundary from './components/ErrorBoundary';
-import AuthPage from './pages/AuthPage';
-import EcosystemPortal from './pages/EcosystemPortal';
-import ThemesPage from './pages/ThemesPage';
+import { useAuth } from './context/AuthContext';
+import { buildSubsidiaryUrl } from './utils/subsidiarySync';
+
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const EcosystemPortal = lazy(() => import('./pages/EcosystemPortal'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
+const SupportWidget = lazy(() => import('./components/SupportWidget'));
+
+const THEMES_URL = 'https://themes.johnadtradersgroup.name.ng/';
+
+const ScrollManager = () => {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const id = hash.replace('#', '');
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname, hash]);
+
+  return null;
+};
+
+const ThemesRedirect = () => {
+  const { user, userData, loading } = useAuth();
+
+  useEffect(() => {
+    if (loading) return;
+    const activeUsername =
+      userData?.username ||
+      user?.displayName?.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() ||
+      '';
+    const dest = user ? buildSubsidiaryUrl(THEMES_URL, activeUsername) : THEMES_URL;
+    window.location.replace(dest);
+  }, [user, userData, loading]);
+
+  return (
+    <div className="min-h-screen bg-navy-950 flex items-center justify-center px-4 text-center">
+      <p className="text-sm font-medium text-slate-300">
+        Redirecting to JTG Themes...
+      </p>
+    </div>
+  );
+};
+
+const RouteFallback = () => (
+  <div className="min-h-screen bg-navy-950 flex items-center justify-center px-4">
+    <div className="h-8 w-8 rounded-full border-2 border-emerald/30 border-t-emerald animate-spin" aria-label="Loading" />
+  </div>
+);
 
 const LandingPage = () => (
-  <div className="min-h-screen bg-navy-950 selection:bg-emerald/30 scroll-smooth">
+  <div className="min-h-screen bg-navy-950 selection:bg-emerald/30">
     <Navbar />
     <main>
       <Hero />
@@ -31,36 +83,47 @@ const LandingPage = () => (
 
 function App() {
   return (
-    <ErrorBoundary>
-      <Routes>
-        {/* Main Landing Page */}
-        <Route path="/" element={<LandingPage />} />
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">
+        <ErrorBoundary>
+          <ScrollManager />
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              {/* Main Landing Page */}
+              <Route path="/" element={<LandingPage />} />
 
-        {/* Auth & Registration Routes */}
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/login" element={<Navigate to="/auth" replace />} />
-        <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
+              {/* Auth & Registration Routes */}
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/login" element={<Navigate to="/auth" replace />} />
+              <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
 
-        {/* Ecosystem Hub Portal Route */}
-        <Route path="/ecosystem" element={<EcosystemPortal />} />
-        <Route path="/portal" element={<Navigate to="/ecosystem" replace />} />
-        <Route path="/hub" element={<Navigate to="/ecosystem" replace />} />
+              {/* Ecosystem Hub Portal Route */}
+              <Route path="/ecosystem" element={<EcosystemPortal />} />
+              <Route path="/portal" element={<Navigate to="/ecosystem" replace />} />
+              <Route path="/hub" element={<Navigate to="/ecosystem" replace />} />
 
-        {/* Themes Storefront Route */}
-        <Route path="/themes" element={<ThemesPage />} />
+              {/* Direct External Redirect for JTG Themes */}
+              <Route path="/themes" element={<ThemesRedirect />} />
 
-        {/* Internal Routing Shortcuts */}
-        <Route path="/journal" element={<Navigate to="/ecosystem" replace />} />
-        <Route path="/education" element={<Navigate to="/#education" replace />} />
-        <Route path="/advisory" element={<Navigate to="/ecosystem" replace />} />
+              {/* Legal & Compliance Pages */}
+              <Route path="/privacy" element={<LegalPage type="privacy" />} />
+              <Route path="/terms" element={<LegalPage type="terms" />} />
 
-        {/* Catch-all */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+              {/* Internal Routing Shortcuts */}
+              <Route path="/journal" element={<Navigate to="/ecosystem" replace />} />
+              <Route path="/education" element={<Navigate to="/#education" replace />} />
+              <Route path="/advisory" element={<Navigate to="/ecosystem" replace />} />
 
-      {/* Persistent Floating Support/Contact Widget across all pages */}
-      <SupportWidget />
-    </ErrorBoundary>
+              {/* Catch-all */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+
+            {/* Deferred Persistent Floating Support Widget */}
+            <SupportWidget />
+          </Suspense>
+        </ErrorBoundary>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

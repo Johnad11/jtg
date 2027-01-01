@@ -1,0 +1,119 @@
+rules_version = '2';
+
+// Shared Firestore Security Rules for Firebase project "jtg-journal"
+// Used across:
+//   - JTG Ecosystem (johnadtradersgroup.name.ng)
+//   - JTG Journal   (jtgjournal.johnadtradersgroup.name.ng)
+//   - JTG Themes    (themes.johnadtradersgroup.name.ng)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function normalizedAuthEmail() {
+      return isSignedIn() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() &&
+        request.auth.token.email != null &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidHandle(handle) {
+      return handle is string &&
+        handle.size() >= 3 &&
+        handle.size() <= 20 &&
+        handle.matches('^[a-z0-9_]+$');
+    }
+
+    // 1. Canonical User Profiles (users/{uid})
+    match /users/{userId} {
+      // Owner can read their doc; verified users can also read sibling records
+      // carrying the exact same verified email so cross-app data merges cleanly.
+      allow read: if isSignedIn() && (
+        request.auth.uid == userId ||
+        (isVerifiedEmail() &&
+          resource.data.email is string &&
+          resource.data.email.lower() == normalizedAuthEmail())
+      );
+
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.uid == userId &&
+        (!('email' in request.resource.data) ||
+          !(request.resource.data.email is string) ||
+          request.resource.data.email == '' ||
+          request.resource.data.email.lower() == normalizedAuthEmail()) &&
+        (!('username' in request.resource.data) ||
+          request.resource.data.username == '' ||
+          isValidHandle(request.resource.data.username));
+
+      allow update: if isSignedIn() && (
+        request.auth.uid == userId ||
+        (isVerifiedEmail() &&
+          resource.data.email is string &&
+          resource.data.email.lower() == normalizedAuthEmail())
+      ) &&
+        (!('username' in request.resource.data) ||
+          request.resource.data.username == '' ||
+          isValidHandle(request.resource.data.username));
+
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 2. Atomic Unique Username Locks (usernames/{handle})
+    match /usernames/{handle} {
+      // Single-document lookup allowed so availability checks work reliably;
+      // listing is restricted to the user's own verified email records.
+      allow get: if true;
+      allow list: if isVerifiedEmail() &&
+        resource.data.email is string &&
+        resource.data.email.lower() == normalizedAuthEmail();
+
+      allow create: if isSignedIn() &&
+        isValidHandle(handle) &&
+        request.resource.data.uid == request.auth.uid &&
+        !exists(/databases/$(database)/documents/usernames/$(handle));
+
+      allow update: if isSignedIn() &&
+        isValidHandle(handle) &&
+        request.resource.data.uid == request.auth.uid &&
+        (resource.data.uid == request.auth.uid ||
+          (isVerifiedEmail() &&
+            resource.data.email is string &&
+            resource.data.email.lower() == normalizedAuthEmail()));
+
+      allow delete: if isSignedIn() &&
+        (resource.data.uid == request.auth.uid ||
+          (isVerifiedEmail() &&
+            resource.data.email is string &&
+            resource.data.email.lower() == normalizedAuthEmail()));
+    }
+
+    // 3. Unified Email Index (email_usernames/{normalizedEmail})
+    match /email_usernames/{emailKey} {
+      allow read: if isSignedIn() && emailKey == normalizedAuthEmail();
+
+      // Unverified signups cannot overwrite an already-claimed email_usernames doc
+      allow create: if isSignedIn() &&
+        emailKey == normalizedAuthEmail() &&
+        (!exists(/databases/$(database)/documents/email_usernames/$(emailKey)) || isVerifiedEmail()) &&
+        (!('username' in request.resource.data) ||
+          request.resource.data.username == '' ||
+          isValidHandle(request.resource.data.username));
+
+      allow update: if isVerifiedEmail() &&
+        emailKey == normalizedAuthEmail() &&
+        (!('username' in request.resource.data) ||
+          request.resource.data.username == '' ||
+          isValidHandle(request.resource.data.username));
+
+      allow delete: if isSignedIn() && emailKey == normalizedAuthEmail();
+    }
+  }
+}

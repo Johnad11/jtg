@@ -1,71 +1,148 @@
-import React from 'react';
-import { ShieldCheck, Eye, Zap, Shield } from 'lucide-react';
-import SpotlightLayout from './SpotlightLayout';
+import React, { useState } from 'react';
+import { ShieldCheck, Eye, Zap } from 'lucide-react';
+
+const STAGES = [
+    {
+        id: 'phase1',
+        label: 'Phase 1',
+        target: '9.6%',
+        goal: '10%',
+        drawdown: '1.4% / 5.0%',
+        drawdownScale: 0.28,
+        status: 'Within Daily Limit',
+        accounts: '3 Funded Profiles'
+    },
+    {
+        id: 'phase2',
+        label: 'Phase 2',
+        target: '4.2%',
+        goal: '5%',
+        drawdown: '0.8% / 5.0%',
+        drawdownScale: 0.16,
+        status: 'On Track',
+        accounts: '2 Evaluation Accounts'
+    },
+    {
+        id: 'funded',
+        label: 'Funded',
+        target: '+6.1%',
+        goal: 'Payout',
+        drawdown: '2.1% / 5.0%',
+        drawdownScale: 0.42,
+        status: 'Payout Eligible',
+        accounts: '4 Live Prop Accounts'
+    }
+];
 
 const PropManagementSpotlight = () => {
+    const [stageIdx, setStageIdx] = useState(0);
+    const active = STAGES[stageIdx];
+
     const features = [
         { icon: <Eye />, text: "Round-the-clock drawdown tracking" },
         { icon: <Zap />, text: "Early alerts near daily loss limits" },
         { icon: <ShieldCheck />, text: "Keep multiple prop accounts in sync" }
     ];
 
-    const mockup = (
-        <div className="flex flex-col h-full bg-[#020617]">
-            <div className="bg-navy-800/50 px-4 py-3 border-b border-white/5 flex items-center justify-between">
-                <div className="flex gap-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500/50"></div>
-                    <div className="w-3 h-3 rounded-full bg-yellow-500/50"></div>
-                    <div className="w-3 h-3 rounded-full bg-green-500/50"></div>
-                </div>
-                <div className="text-[10px] text-amber-400 font-mono tracking-widest uppercase">JTG Advisory • Coming Soon</div>
-                <div className="w-12"></div>
-            </div>
-
-            <div className="p-8 font-mono">
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <div className="text-[10px] text-gray-500 mb-1">PROFIT TARGET</div>
-                        <div className="text-3xl font-black text-emerald">9.6% <span className="text-gray-600 text-lg">/ 10%</span></div>
-                    </div>
-                    <div className="h-16 w-16 rounded-full border-4 border-amber-400/20 border-t-amber-400 animate-pulse"></div>
-                </div>
-
-                <div className="space-y-6">
-                    <div className="p-4 rounded-xl bg-white/5 border border-white/5">
-                        <div className="flex justify-between items-center mb-2">
-                            <span className="text-xs text-gray-400 uppercase">Build Progress</span>
-                            <span className="text-xs text-amber-400 font-bold">96%</span>
-                        </div>
-                        <div className="w-full h-2 bg-navy-900 rounded-full overflow-hidden">
-                            <div className="h-full bg-amber-400 w-[96%] animate-pulse"></div>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-col items-center">
-                            <Shield className="text-amber-400 mb-2" size={20} />
-                            <div className="text-[10px] text-amber-400 font-bold">IN PROGRESS</div>
-                        </div>
-                        <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex flex-col items-center">
-                            <Zap className="text-gray-500 mb-2" size={20} />
-                            <div className="text-[10px] text-gray-400">COMING SOON</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-
     return (
-        <SpotlightLayout
-            id="management"
-            badge="Advisory & Prop Management (Coming Soon)"
-            headline="Protect your account from bad days."
-            description="Keep clear drawdown limits across your funded and prop firm accounts so one rough session doesn't undo weeks of steady work."
-            features={features}
-            mockup={mockup}
-            reverse={true}
-        />
+        <section id="management" className="jtg-below-fold py-16 sm:py-20 lg:py-24 bg-navy-950 border-t border-white/10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+                    {/* Left: Interactive Advisory Command Ledger */}
+                    <div className="lg:col-span-6 order-2 lg:order-1">
+                        <div className="rounded-3xl bg-navy-900 border border-white/15 overflow-hidden shadow-2xl">
+                            <div className="bg-navy-950/70 px-6 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-xs text-amber-300 font-mono tracking-wider uppercase font-bold">
+                                    JTG Risk Guard &bull; Rule Monitor Preview
+                                </h3>
+                                <div className="flex items-center gap-1" role="group" aria-label="Account stage preview">
+                                    {STAGES.map((stage, idx) => (
+                                        <button
+                                            key={stage.id}
+                                            type="button"
+                                            onClick={() => setStageIdx(idx)}
+                                            aria-pressed={stageIdx === idx}
+                                            className={`jtg-press px-2.5 py-1 rounded-lg text-xs font-mono font-bold cursor-pointer ${
+                                                stageIdx === idx
+                                                    ? 'bg-emerald text-navy-950'
+                                                    : 'text-slate-300 hover:text-white bg-navy-900 border border-white/10'
+                                            }`}
+                                        >
+                                            {stage.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="p-6 font-mono tabular-nums space-y-5">
+                                <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/10">
+                                    <div>
+                                        <div className="text-xs text-slate-400 mb-1">SAMPLE PROFIT TARGET</div>
+                                        <div className="text-3xl font-black text-emerald-bright">
+                                            {active.target} <span className="text-slate-400 text-lg font-bold">/ {active.goal}</span>
+                                        </div>
+                                    </div>
+                                    <span className="px-3 py-1.5 rounded-full bg-emerald/15 border border-emerald/30 text-emerald-bright text-xs font-bold">
+                                        {active.status}
+                                    </span>
+                                </div>
+
+                                <div className="space-y-3 pb-5 border-b border-white/10">
+                                    <div className="flex justify-between items-center text-xs">
+                                        <span className="text-slate-300 uppercase">Max Daily Drawdown Used</span>
+                                        <span className="text-amber-300 font-bold">{active.drawdown}</span>
+                                    </div>
+                                    <div className="w-full h-2.5 bg-navy-950 overflow-hidden rounded-full">
+                                        <div
+                                            className="h-full w-full bg-emerald origin-left transition-transform duration-300 ease-out"
+                                            style={{ transform: `scaleX(${active.drawdownScale})` }}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-white/10">
+                                    <div>
+                                        <div className="text-xs text-slate-400 mb-1">SYNCED ACCOUNTS</div>
+                                        <div className="text-sm font-bold text-white">{active.accounts}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-xs text-amber-300 mb-1">RELEASE STATUS</div>
+                                        <div className="text-sm font-bold text-white">In Development</div>
+                                    </div>
+                                </div>
+
+                                <p className="text-xs text-slate-400 text-pretty">
+                                    Illustrative sample figures only &mdash; not actual trading results or financial&nbsp;advice.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Right: Editorial Copy */}
+                    <div className="lg:col-span-6 order-1 lg:order-2 text-left">
+                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white mb-3 leading-tight uppercase text-balance">
+                            Protect your account from bad days.
+                        </h2>
+                        <p className="text-amber-300 font-bold tracking-wide text-xs sm:text-sm mb-5 uppercase">
+                            Risk Guard &amp; Prop Rules (Coming Soon)
+                        </p>
+                        <p className="text-slate-300 text-base sm:text-lg mb-7 leading-relaxed text-pretty">
+                            Keep automated software drawdown limits across your evaluation and funded rulesets so one rough session doesn&apos;t undo weeks of steady work.
+                        </p>
+                        <ul className="space-y-3.5">
+                            {features.map((feature, index) => (
+                                <li key={index} className="flex items-center gap-3">
+                                    <div className="h-6 w-6 rounded-full bg-emerald/15 border border-emerald/30 flex items-center justify-center shrink-0">
+                                        {React.cloneElement(feature.icon, { size: 14, className: "text-emerald-bright", "aria-hidden": "true" })}
+                                    </div>
+                                    <span className="text-slate-200 text-sm sm:text-base font-medium">{feature.text}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
     );
 };
 

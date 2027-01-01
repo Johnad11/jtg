@@ -1,7 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calculator, GraduationCap, Palette, Shield, ArrowUpRight, Lock, Clock } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { buildSubsidiaryUrl } from '../utils/subsidiarySync';
 
@@ -15,182 +14,142 @@ const Ecosystem = () => {
             title: "Journal",
             icon: (
                 <div className="relative">
-                    <Calculator className="text-emerald" size={24} />
-                    <Lock size={12} className="absolute -bottom-1 -right-1 text-emerald bg-navy-900 rounded-full" />
+                    <Calculator className="text-emerald" size={24} aria-hidden="true" />
+                    <Lock size={12} className="absolute -bottom-1 -right-1 text-emerald-bright bg-navy-900 rounded-full" aria-hidden="true" />
                 </div>
             ),
-            text: "Calculate your lot size before you enter a trade, track your risk, and review your results without second-guessing.",
+            text: "Risk calculation, trade journals, multiple accounts, account analysis, EA auto journal, calendar, and more.",
             badge: "FREE TOOL",
             targetUrl: "https://jtgjournal.johnadtradersgroup.name.ng/",
             cta: "Open Journal",
+            requiresAuth: true,
             isLive: true
         },
         {
             title: "Themes",
-            icon: <Palette className="text-emerald" size={24} />,
-            text: "Dark-mode wallpapers, lockscreens, and screen packs made for forex, crypto, stock, and DeFi traders.",
-            badge: "STORE",
+            icon: <Palette className="text-emerald" size={24} aria-hidden="true" />,
+            text: "Forex/Crypto wallpapers, live wallpapers, finance wallpapers, motivation wallpapers, themes, and more.",
+            badge: "LIVE",
             targetUrl: "https://themes.johnadtradersgroup.name.ng/",
-            cta: "Browse Themes",
+            cta: "Open JTG Themes",
+            requiresAuth: false,
             isLive: true
         },
         {
             title: "Education",
-            icon: <GraduationCap className="text-amber-400" size={24} />,
+            icon: <GraduationCap className="text-amber-300" size={24} aria-hidden="true" />,
             text: "Plain, practical lessons on reading price, managing emotions, and sticking to a trading plan.",
             badge: "COMING SOON",
             targetUrl: "#",
-            cta: "Coming Soon",
+            cta: "In Development",
+            requiresAuth: false,
             isLive: false
         },
         {
-            title: "Advisory",
-            icon: <Shield className="text-amber-400" size={24} />,
-            text: "Drawdown checks, risk rules, and straightforward guidance to help you protect funded and personal accounts.",
+            title: "Risk Guard",
+            icon: <Shield className="text-amber-300" size={24} aria-hidden="true" />,
+            text: "Automated drawdown alerts, daily loss limits, and software checklists to help monitor funded and challenge rules.",
             badge: "COMING SOON",
             targetUrl: "#",
-            cta: "Coming Soon",
+            cta: "In Development",
+            requiresAuth: false,
             isLive: false
-        },
-    ];
-
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: { staggerChildren: 0.12, delayChildren: 0.1 }
         }
-    };
-
-    const cardVariants = {
-        hidden: { opacity: 0, y: 25 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }
-    };
+    ];
 
     const handleArmClick = (e, product) => {
         if (!product.isLive) {
             e.preventDefault();
             return;
         }
-
-        if (!user) {
+        if (product.requiresAuth && !user) {
             e.preventDefault();
-            // If user isn't logged in, redirect them directly to the sign up / login page
             navigate('/auth?redirect=/ecosystem');
-        } else if (product.targetUrl.startsWith('http')) {
+            return;
+        }
+        if (product.targetUrl.startsWith('http')) {
             e.preventDefault();
-            window.open(buildSubsidiaryUrl(product.targetUrl, activeUsername), '_blank', 'noopener,noreferrer');
+            const dest = user ? buildSubsidiaryUrl(product.targetUrl, activeUsername) : product.targetUrl;
+            window.location.assign(dest);
         }
     };
 
     return (
-        <section id="ecosystem" className="py-24 bg-navy-950">
+        <section id="ecosystem" className="py-16 sm:py-20 lg:py-24 bg-navy-950">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <motion.div
-                    className="text-center mb-16"
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: "-60px" }}
-                    transition={{ duration: 0.6 }}
-                >
-                    <h2 className="text-emerald font-bold tracking-widest text-sm mb-3 uppercase">
-                        What We Offer
-                    </h2>
-                    <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight">
+                <div className="text-center mb-12 sm:mb-16">
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight text-balance">
                         Four Tools, One Account
-                    </h3>
-                </motion.div>
+                    </h2>
+                    <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-xl mx-auto text-pretty">
+                        Live trading tools and upcoming releases connected to one JTG identity.
+                    </p>
+                </div>
 
-                <motion.div
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
-                    variants={containerVariants}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true, margin: "-60px" }}
-                >
-                    {products.map((product, index) => {
-                        const destination = user
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                    {products.map((product) => {
+                        const dest = product.requiresAuth && !user
+                            ? '/auth?redirect=/ecosystem'
+                            : user && product.targetUrl.startsWith('http')
                             ? buildSubsidiaryUrl(product.targetUrl, activeUsername)
-                            : '/auth?redirect=/ecosystem';
+                            : product.targetUrl;
+
                         return (
-                            <motion.div
-                                key={index}
-                                variants={cardVariants}
-                                whileHover={product.isLive ? { y: -6, transition: { duration: 0.2 } } : { y: -2, transition: { duration: 0.2 } }}
-                                className={`group relative p-8 rounded-2xl bg-navy-800/40 backdrop-blur-xl border transition-all flex flex-col h-full shadow-lg ${
-                                    product.isLive
-                                        ? 'border-white/5 hover:border-emerald/50'
-                                        : 'border-white/5 hover:border-amber-500/30'
-                                }`}
-                            >
-                                <div className="flex justify-between items-start mb-6">
-                                    <div className={`p-3 bg-navy-900 rounded-xl border transition-all ${
+                            <article key={product.title} className="jtg-card h-full">
+                                <div
+                                    className={`jtg-card-surface p-6 sm:p-7 rounded-2xl bg-navy-900 border flex flex-col h-full shadow-lg ${
                                         product.isLive
-                                            ? 'border-white/5 group-hover:border-emerald/30 group-hover:shadow-[0_0_15px_rgba(27,166,87,0.2)]'
-                                            : 'border-white/5 group-hover:border-amber-500/30 group-hover:shadow-[0_0_15px_rgba(245,158,11,0.15)]'
-                                    }`}>
-                                        {product.icon}
-                                    </div>
-                                    {product.badge && (
-                                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded border flex items-center gap-1 ${
+                                            ? 'border-white/15 hover:border-emerald/50'
+                                            : 'border-white/10'
+                                    }`}
+                                >
+                                    <div className="flex justify-between items-start gap-3 mb-6">
+                                        <div className="p-3 bg-navy-950 rounded-xl border border-white/10">
+                                            {product.icon}
+                                        </div>
+                                        <span className={`text-xs font-bold px-2.5 py-1 rounded border inline-flex items-center gap-1 whitespace-nowrap ${
                                             product.isLive
-                                                ? 'bg-emerald/10 text-emerald border-emerald/20'
-                                                : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                                                ? 'bg-emerald/15 text-emerald-bright border-emerald/30'
+                                                : 'bg-amber-500/15 text-amber-300 border-amber-400/30'
                                         }`}>
-                                            {!product.isLive && <Clock size={11} />}
+                                            {!product.isLive && <Clock size={12} aria-hidden="true" />}
                                             {product.badge}
                                         </span>
-                                    )}
-                                </div>
+                                    </div>
 
-                                <div className="flex-grow">
+                                    <div className="flex-grow">
+                                        <h3 className="text-xl font-bold text-white mb-2">
+                                            {product.title}
+                                        </h3>
+                                        <p className="text-slate-300 text-sm leading-relaxed mb-8 text-pretty">
+                                            {product.text}
+                                        </p>
+                                    </div>
+
                                     {product.isLive ? (
                                         <a
-                                            href={destination}
+                                            href={dest}
                                             onClick={(e) => handleArmClick(e, product)}
-                                            className="block group-hover:text-emerald transition-colors cursor-pointer"
+                                            className={`jtg-press jtg-row min-h-[44px] inline-flex items-center justify-center w-full py-3 px-4 rounded-xl text-sm font-bold gap-2 ${
+                                                product.requiresAuth
+                                                    ? 'bg-white/10 hover:bg-emerald hover:text-navy-950 border border-white/15 hover:border-emerald text-white'
+                                                    : 'bg-emerald hover:bg-emerald-bright text-navy-950'
+                                            }`}
                                         >
-                                            <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-1">
-                                                <span>{product.title}</span>
-                                                <ArrowUpRight size={16} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all text-emerald" />
-                                            </h3>
+                                            <span>{product.cta}</span>
+                                            <ArrowUpRight size={16} className="jtg-row-arrow" aria-hidden="true" />
                                         </a>
                                     ) : (
-                                        <div className="block cursor-default">
-                                            <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                                                <span>{product.title}</span>
-                                                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/10 text-amber-400/90 border border-amber-500/20 font-semibold">
-                                                    In Progress
-                                                </span>
-                                            </h3>
-                                        </div>
+                                        <p className="min-h-[44px] flex items-center justify-center w-full py-3 px-4 rounded-xl bg-navy-950 border border-white/10 text-slate-300 text-xs font-semibold gap-2">
+                                            <Clock size={14} className="text-amber-300 shrink-0" aria-hidden="true" />
+                                            <span>In development</span>
+                                        </p>
                                     )}
-                                    <p className="text-gray-400 text-sm leading-relaxed mb-8">
-                                        {product.text}
-                                    </p>
                                 </div>
-
-                                {product.isLive ? (
-                                    <a
-                                        href={destination}
-                                        onClick={(e) => handleArmClick(e, product)}
-                                        className="inline-flex items-center justify-center w-full py-3 px-4 rounded-xl bg-white/5 border border-white/10 text-white text-sm font-bold hover:bg-emerald hover:border-emerald hover:text-white transition-all duration-300 gap-2 cursor-pointer group-hover:shadow-[0_0_15px_rgba(27,166,87,0.25)]"
-                                    >
-                                        <span>{product.cta}</span>
-                                        <ArrowUpRight size={16} />
-                                    </a>
-                                ) : (
-                                    <div
-                                        className="inline-flex items-center justify-center w-full py-3 px-4 rounded-xl bg-white/[0.03] border border-white/10 text-gray-400 text-sm font-semibold gap-2 cursor-not-allowed select-none"
-                                    >
-                                        <Clock size={15} className="text-amber-400" />
-                                        <span>Coming Soon</span>
-                                    </div>
-                                )}
-                            </motion.div>
+                            </article>
                         );
                     })}
-                </motion.div>
+                </div>
             </div>
         </section>
     );
