@@ -63,7 +63,6 @@ const EcosystemPortal = () => {
 
   // Profile Form States
   const [profileForm, setProfileForm] = useState({
-    displayName: '',
     username: '',
     tradingStyle: 'Day Trader',
     preferredPair: 'XAUUSD (Gold)',
@@ -96,7 +95,6 @@ const EcosystemPortal = () => {
   useEffect(() => {
     if (user || userData) {
       setProfileForm({
-        displayName: userData?.displayName || user?.displayName || cleanUsername,
         username: cleanUsername,
         tradingStyle: userData?.tradingStyle || 'Day Trader',
         preferredPair: userData?.preferredPair || 'XAUUSD (Gold)',
@@ -176,14 +174,9 @@ const EcosystemPortal = () => {
         throw new Error('Username cannot exceed 20 characters.');
       }
 
-      const nextDisplayName =
-        profileForm.displayName.trim() === cleanUsername
-          ? cleanNewHandle
-          : profileForm.displayName;
-
-      await updateUserProfile(nextDisplayName, cleanNewHandle, {
-        tradingStyle: profileForm.tradingStyle,
-        preferredPair: profileForm.preferredPair,
+      await updateUserProfile(cleanNewHandle, cleanNewHandle, {
+        tradingStyle: profileForm.tradingStyle.trim(),
+        preferredPair: profileForm.preferredPair.trim(),
         bio: profileForm.bio.trim()
       });
 
@@ -672,7 +665,7 @@ const EcosystemPortal = () => {
             </div>
             <div>
               <h2 id="edit-profile-title" className="text-xl font-black uppercase">Edit Profile</h2>
-              <p id="edit-profile-desc" className="text-xs text-slate-300">Update your handle, trading style, and focus pair</p>
+              <p id="edit-profile-desc" className="text-xs text-slate-300">Update your username, preferred pair, trading style, and bio</p>
             </div>
           </div>
           <button
@@ -740,60 +733,39 @@ const EcosystemPortal = () => {
             )}
           </div>
 
-          <div>
-            <label htmlFor="profile-display-name" className="block text-xs font-semibold uppercase tracking-wider text-slate-200 mb-1.5">
-              Display Name
-            </label>
-            <input
-              id="profile-display-name"
-              type="text"
-              value={profileForm.displayName}
-              onChange={(e) => setProfileForm({ ...profileForm, displayName: e.target.value })}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-navy-950 border border-white/15 rounded-xl text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald"
-              placeholder="e.g. John Doe"
-            />
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="profile-preferred-pair" className="block text-xs font-semibold uppercase tracking-wider text-slate-200 mb-1.5">
+                Preferred Pair
+              </label>
+              <input
+                id="profile-preferred-pair"
+                type="text"
+                value={profileForm.preferredPair}
+                onChange={(e) => setProfileForm({ ...profileForm, preferredPair: e.target.value })}
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-navy-950 border border-white/15 rounded-xl text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald"
+                placeholder="e.g. XAUUSD, EURUSD, NAS100"
+              />
+            </div>
+
             <div>
               <label htmlFor="profile-trading-style" className="block text-xs font-semibold uppercase tracking-wider text-slate-200 mb-1.5">
                 Trading Style
               </label>
-              <select
+              <input
                 id="profile-trading-style"
+                type="text"
                 value={profileForm.tradingStyle}
                 onChange={(e) => setProfileForm({ ...profileForm, tradingStyle: e.target.value })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-navy-950 border border-white/15 rounded-xl text-sm sm:text-xs text-white focus:outline-none focus:border-emerald"
-              >
-                <option value="Scalper">Scalper (M1-M5)</option>
-                <option value="Day Trader">Day Trader (M15-H1)</option>
-                <option value="Swing Trader">Swing Trader (H4-D1)</option>
-                <option value="Position Trader">Position Trader (Weekly)</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="profile-primary-asset" className="block text-xs font-semibold uppercase tracking-wider text-slate-200 mb-1.5">
-                Primary Asset
-              </label>
-              <select
-                id="profile-primary-asset"
-                value={profileForm.preferredPair}
-                onChange={(e) => setProfileForm({ ...profileForm, preferredPair: e.target.value })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-navy-950 border border-white/15 rounded-xl text-sm sm:text-xs text-white focus:outline-none focus:border-emerald"
-              >
-                <option value="XAUUSD (Gold)">XAUUSD (Gold)</option>
-                <option value="EURUSD (Euro)">EURUSD (Euro)</option>
-                <option value="BTCUSD (Bitcoin)">BTCUSD (Crypto)</option>
-                <option value="NAS100 (Nasdaq)">NAS100 (Indices)</option>
-                <option value="US30 (Dow Jones)">US30 (Indices)</option>
-              </select>
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-navy-950 border border-white/15 rounded-xl text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald"
+                placeholder="e.g. Day Trader, Scalper, Swing Trader"
+              />
             </div>
           </div>
 
           <div>
             <label htmlFor="profile-bio" className="block text-xs font-semibold uppercase tracking-wider text-slate-200 mb-1.5">
-              Trading Bio / Motto
+              Bio
             </label>
             <textarea
               id="profile-bio"
