@@ -28,6 +28,13 @@ const AccessibleModal = ({
 }) => {
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const dismissibleRef = useRef(dismissible);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    dismissibleRef.current = dismissible;
+  }, [onClose, dismissible]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -38,6 +45,9 @@ const AccessibleModal = ({
 
     const focusTimer = window.setTimeout(() => {
       if (!dialogRef.current) return;
+      if (dialogRef.current.contains(document.activeElement) && document.activeElement !== dialogRef.current) {
+        return;
+      }
       const autoFocusTarget = dialogRef.current.querySelector('[data-autofocus], [autofocus]');
       if (autoFocusTarget instanceof HTMLElement) {
         autoFocusTarget.focus();
@@ -52,9 +62,9 @@ const AccessibleModal = ({
     }, 10);
 
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && dismissible && onClose) {
+      if (e.key === 'Escape' && dismissibleRef.current && onCloseRef.current) {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -89,7 +99,7 @@ const AccessibleModal = ({
         previousFocusRef.current.focus();
       }
     };
-  }, [isOpen, dismissible, onClose]);
+  }, [isOpen]);
 
   return (
     <AnimatePresence>
