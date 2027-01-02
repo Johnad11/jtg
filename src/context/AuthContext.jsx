@@ -37,7 +37,7 @@ import {
 
 const AuthContext = createContext(null);
 
-const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours max session lifetime
+const SESSION_MAX_AGE_MS = 3 * 60 * 60 * 1000; // 3 hours max session lifetime
 const SESSION_IDLE_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours inactivity timeout
 const SESSION_STARTED_KEY = 'jtg_session_started_at';
 const LAST_ACTIVITY_KEY = 'jtg_last_activity_at';

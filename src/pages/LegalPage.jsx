@@ -66,7 +66,7 @@ const LegalPage = ({ type = 'privacy' }) => {
                 We use your account data solely to authenticate your session, reserve your unique JTG handle, synchronize your profile across JTG tools (such as JTG Journal and JTG Themes), and respond to support requests. We do not sell, rent, or trade your personal information to third parties.
               </p>
               <p>
-                Authentication and account records are processed through Google Firebase Authentication and Cloud Firestore. Your browser also stores session timestamps and non-sensitive profile preferences in local storage, plus a <span className="font-mono text-white">jtg_username</span> cookie across <span className="font-mono text-white">*.johnadtradersgroup.name.ng</span> for 24 hours so linked tools recognize your handle.
+                Authentication and account records are processed through Google Firebase Authentication and Cloud Firestore. Your browser also stores session timestamps and non-sensitive profile preferences in local storage, plus a <span className="font-mono text-white">jtg_username</span> cookie across <span className="font-mono text-white">*.johnadtradersgroup.name.ng</span> for 3 hours so linked tools recognize your handle.
               </p>
             </section>
 

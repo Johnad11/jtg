@@ -1,5 +1,5 @@
 const PARENT_DOMAIN = 'johnadtradersgroup.name.ng';
-const COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60; // 24 hours, aligned with session lifetime
+const COOKIE_MAX_AGE_SECONDS = 3 * 60 * 60; // 3 hours, aligned with session lifetime
 
 export const normalizeEmail = (email) => (email ? email.trim().toLowerCase() : '');
 
